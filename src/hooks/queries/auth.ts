@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '@/lib/axios';
+import api, { setAuthCookies, clearAuthCookies } from '@/lib/axios';
 
 export interface LoginPayload {
   email: string;
@@ -34,6 +34,7 @@ export const useLogin = () => {
       if (typeof window !== 'undefined' && data) {
         if (data.accessToken) localStorage.setItem('accessToken', data.accessToken);
         if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
+        setAuthCookies(data.accessToken, data.refreshToken);
       }
       return data;
     },
@@ -64,6 +65,7 @@ export const useVerifyEmailOtp = () => {
       if (typeof window !== 'undefined' && data) {
         if (data.accessToken) localStorage.setItem('accessToken', data.accessToken);
         if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
+        setAuthCookies(data.accessToken, data.refreshToken);
       }
       return data;
     },
@@ -118,6 +120,7 @@ export const useLogout = () => {
         if (typeof window !== 'undefined') {
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
+          clearAuthCookies();
         }
       }
     },

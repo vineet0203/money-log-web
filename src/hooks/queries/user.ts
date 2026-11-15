@@ -40,3 +40,19 @@ export const useUpdateProfile = () => {
     }
   });
 };
+
+export const useDeleteAccount = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (email: string) => {
+      const response = await api.delete('/users/account', {
+        data: { email }
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.clear();
+    }
+  });
+};

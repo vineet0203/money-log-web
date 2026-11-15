@@ -106,8 +106,8 @@ function VerifyEmailForm() {
         onSuccess: () => {
           setIsSuccess(true);
           setTimeout(() => {
-            router.push('/dashboard');
-          }, 1200);
+            window.location.href = '/dashboard';
+          }, 800);
         },
         onError: (err: any) => {
           const message =

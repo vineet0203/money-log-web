@@ -30,8 +30,13 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
-  // Read the HttpOnly cookie that our backend sets
-  const hasToken = request.cookies.has('accessToken') || request.cookies.has('refreshToken');
+  // Read the auth tokens from cookies
+  const accessToken = request.cookies.get('accessToken')?.value;
+  const refreshToken = request.cookies.get('refreshToken')?.value;
+  const hasToken = Boolean(
+    (accessToken && accessToken.trim() !== '') ||
+    (refreshToken && refreshToken.trim() !== '')
+  );
 
   // Define route groupings
   const isAuthRoute =

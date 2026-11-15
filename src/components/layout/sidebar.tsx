@@ -50,11 +50,11 @@ const menuItems: MenuItem[] = [
     title: "Point of Sale",
     icon: ShoppingCart,
     items: [
-      { title: "Sales & Returns", href: "/pos/sales" },
+      { title: "Setup your POS System", href: "/pos/settings" },
       { title: "Products & Categories", href: "/pos/products" },
+      { title: "Sales & Returns", href: "/pos/sales" },
       { title: "Suppliers & Purchases", href: "/pos/suppliers" },
-      { title: "POS Reports", href: "/pos/reports" },
-      { title: "POS Settings", href: "/pos/settings" }
+      { title: "POS Reports", href: "/pos/reports" }
     ]
   },
 ];

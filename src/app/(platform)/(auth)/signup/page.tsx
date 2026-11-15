@@ -9,11 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useSignup } from '@/hooks/queries/auth';
 import { signupSchema } from '@/validations/auth';
+import { useSnackbar } from 'notistack';
 import 'react-phone-number-input/style.css';
 import PhoneInput from 'react-phone-number-input';
 
 export default function SignupPage() {
   const router = useRouter();
+  const { enqueueSnackbar } = useSnackbar();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState<string | undefined>();
@@ -66,11 +68,38 @@ export default function SignupPage() {
           router.push(`/verify-email?email=${encodeURIComponent(targetEmail)}`);
         },
         onError: (err: any) => {
+          const data = err.response?.data;
           const message =
-            err.response?.data?.error ||
+            data?.error ||
+            data?.message ||
             err.message ||
             'Failed to create account. Please try again.';
           setApiError(message);
+
+          const fieldErrors: Record<string, string> = {};
+          if (data?.fields?.email) {
+            fieldErrors.email = data.fields.email;
+          }
+          if (data?.fields?.phone) {
+            fieldErrors.phone = data.fields.phone;
+          }
+
+          const errLower = message.toLowerCase();
+          if (!fieldErrors.email && errLower.includes('email')) {
+            fieldErrors.email = 'This email address is already registered.';
+          }
+          if (
+            !fieldErrors.phone &&
+            (errLower.includes('phone') || errLower.includes('mobile'))
+          ) {
+            fieldErrors.phone = 'This mobile number is already registered.';
+          }
+
+          if (Object.keys(fieldErrors).length > 0) {
+            setErrors((prev) => ({ ...prev, ...fieldErrors }));
+          }
+
+          enqueueSnackbar(message, { variant: 'error' });
         },
       }
     );

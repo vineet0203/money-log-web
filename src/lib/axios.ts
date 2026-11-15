@@ -17,6 +17,32 @@ let failedQueue: Array<{
 let isLoggingOut = false;
 
 /**
+ * Synchronizes authentication tokens into client cookies so Next.js middleware
+ * can verify authentication state across routes.
+ */
+export function setAuthCookies(accessToken?: string | null, refreshToken?: string | null) {
+  if (typeof document === 'undefined') return;
+
+  const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+
+  if (accessToken) {
+    document.cookie = `accessToken=${encodeURIComponent(accessToken)}; Path=/; Max-Age=${15 * 60}; SameSite=Lax${isSecure}`;
+  }
+  if (refreshToken) {
+    document.cookie = `refreshToken=${encodeURIComponent(refreshToken)}; Path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax${isSecure}`;
+  }
+}
+
+/**
+ * Clears client-side auth cookies.
+ */
+export function clearAuthCookies() {
+  if (typeof document === 'undefined') return;
+  document.cookie = 'accessToken=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax;';
+  document.cookie = 'refreshToken=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax;';
+}
+
+/**
  * Forcefully logs out the current user, clears client tokens & cookies,
  * and navigates cleanly to /login?clear=1 to break redirect loops.
  */
@@ -39,8 +65,7 @@ export function logoutUser(reason?: string) {
 
   // 2. Clear client-accessible document cookies
   try {
-    document.cookie = 'accessToken=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-    document.cookie = 'refreshToken=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+    clearAuthCookies();
   } catch {
     // ignore
   }
@@ -64,11 +89,18 @@ const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue = [];
 };
 
-// Request Interceptor to attach access token from localStorage
+// Request Interceptor to attach access token from localStorage (or fallback to cookie)
 api.interceptors.request.use(
   (config) => {
     if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('accessToken');
+      let token = localStorage.getItem('accessToken');
+      if (!token && typeof document !== 'undefined') {
+        const match = document.cookie.match(/(?:^|;\s*)accessToken=([^;]*)/);
+        if (match) {
+          token = decodeURIComponent(match[1]);
+          localStorage.setItem('accessToken', token);
+        }
+      }
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -150,6 +182,7 @@ api.interceptors.response.use(
           if (newRefreshToken) {
             localStorage.setItem('refreshToken', newRefreshToken);
           }
+          setAuthCookies(newAccessToken, newRefreshToken);
         }
 
         processQueue(null, newAccessToken);

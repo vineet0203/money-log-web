@@ -99,9 +99,21 @@ export default function NewSaleTab() {
   const { data: categoriesData } = useGetPosCategories();
   const createOrderMutation = useCreatePosOrder();
 
-  // Active Catalog List flattened across all loaded pages
+  // Active Catalog List flattened across all loaded pages (deduplicated by product id)
   const catalogProducts: PosProduct[] = useMemo(() => {
-    return infiniteData?.pages.flatMap(page => page.data) || [];
+    if (!infiniteData?.pages) return [];
+    const seen = new Set<number>();
+    const unique: PosProduct[] = [];
+    for (const page of infiniteData.pages) {
+      if (!page?.data) continue;
+      for (const prod of page.data) {
+        if (!seen.has(prod.id)) {
+          seen.add(prod.id);
+          unique.push(prod);
+        }
+      }
+    }
+    return unique;
   }, [infiniteData]);
 
   const totalProductsCount = infiniteData?.pages[0]?.pagination?.total ?? catalogProducts.length;
@@ -301,12 +313,9 @@ export default function NewSaleTab() {
           };
         }
 
-        return {
-          product,
-          variants: allVariants,
-        };
+        return null;
       })
-      .filter(Boolean) as ProductVariantGroup[];
+      .filter((group): group is ProductVariantGroup => group !== null);
   }, [catalogProducts, debouncedSearch]);
 
   // Calculations

@@ -59,12 +59,5 @@ export function ProfileGatekeeper({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Prevent flash of content before the redirect physically happens
-  if (profile && !profile.name) {
-    return (
-      <div className="min-h-screen w-full bg-[#0F172A]" />
-    );
-  }
-
   return <>{children}</>;
 }

@@ -44,7 +44,7 @@ export default function LoginPage() {
       { email: validEmail, password: validPassword },
       {
         onSuccess: () => {
-          router.push('/dashboard');
+          window.location.href = '/dashboard';
         },
         onError: (err: any) => {
           const resData = err.response?.data;

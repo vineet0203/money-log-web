@@ -10,7 +10,7 @@ export default function PosSettingsManager() {
 
   useEffect(() => {
     setHeaderData(
-      "POS Settings", 
+      "Setup your POS System", 
       "Configure store branding, invoice & receipt styling, taxation, currency, and UPI QR codes.", 
       false
     );

@@ -16,11 +16,13 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useSnackbar } from 'notistack';
-import { useGetProfile, useUpdateProfile, UserProfile } from '@/hooks/queries/user';
+import { useGetProfile, useUpdateProfile, useDeleteAccount, UserProfile } from '@/hooks/queries/user';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Modal } from '@/components/ui/Modal';
+import { logoutUser } from '@/lib/axios';
 import 'react-phone-number-input/style.css';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 
@@ -59,6 +61,54 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+
+  // Account Deletion States
+  const deleteAccountMutation = useDeleteAccount();
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
+  const [deleteEmailInput, setDeleteEmailInput] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleOpenDeleteModal = () => {
+    setDeleteEmailInput('');
+    setDeleteError(null);
+    setDeleteStep(1);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleProceedToDeleteConfirm = () => {
+    const trimmed = deleteEmailInput.trim().toLowerCase();
+    const currentEmail = (profile.email || '').trim().toLowerCase();
+
+    if (!trimmed) {
+      setDeleteError('Please enter your email address to continue.');
+      return;
+    }
+
+    if (trimmed !== currentEmail) {
+      setDeleteError('Entered email does not match your registered account email.');
+      return;
+    }
+
+    setDeleteError(null);
+    setDeleteStep(2);
+  };
+
+  const handleConfirmDelete = async () => {
+    try {
+      setDeleteError(null);
+      await deleteAccountMutation.mutateAsync(deleteEmailInput.trim());
+      enqueueSnackbar('Your account and all data have been permanently deleted.', {
+        variant: 'success',
+      });
+      setIsDeleteModalOpen(false);
+      logoutUser('Account deleted by user');
+    } catch (err: any) {
+      const msg = err.response?.data?.error || err.message || 'Failed to delete account.';
+      setDeleteError(msg);
+      enqueueSnackbar(msg, { variant: 'error' });
+    }
+  };
 
   // Clean up preview object URL on unmount or file change
   useEffect(() => {
@@ -445,6 +495,132 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
           </div>
         </div>
       </div>
+
+      {/* Danger Zone */}
+      <div className="bg-white rounded-2xl p-6 border border-rose-100 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-rose-600 uppercase tracking-wider">
+              Danger Zone
+            </h3>
+            <p className="text-xs text-slate-500 max-w-xl">
+              Permanently delete your account along with all income, expense and transfer transactions, Point of Sale catalog, orders, and connected bank data.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            onClick={handleOpenDeleteModal}
+            className="shrink-0 gap-1.5 self-start sm:self-center"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>Delete Account</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Account Deletion Modal */}
+      <Modal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          if (!deleteAccountMutation.isPending) setIsDeleteModalOpen(false);
+        }}
+        title={deleteStep === 1 ? "Delete Account" : "Permanent Deletion Confirmation"}
+        hideFooter={true}
+        maxWidth="max-w-md"
+      >
+        {deleteStep === 1 ? (
+          <div className="space-y-4">
+            <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+              <p className="text-xs text-rose-700 leading-relaxed">
+                To protect your account and verify your identity, please enter your registered email address to proceed.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">Confirm Your Email Address</label>
+              <Input
+                type="email"
+                value={deleteEmailInput}
+                onChange={(e) => {
+                  setDeleteEmailInput(e.target.value);
+                  if (deleteError) setDeleteError(null);
+                }}
+                placeholder="Enter your registered email"
+                className="w-full"
+              />
+              {deleteError && (
+                <p className="text-xs font-semibold text-rose-600 mt-1">{deleteError}</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3">
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setIsDeleteModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="md"
+                onClick={handleProceedToDeleteConfirm}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl space-y-2">
+              <div className="flex items-center gap-2 text-rose-700 font-bold text-xs uppercase tracking-wider">
+                <AlertCircle className="w-4 h-4 text-rose-600" />
+                <span>Permanent Destruction Warning</span>
+              </div>
+              <p className="text-xs text-rose-800 leading-relaxed font-medium">
+                This action is irreversible. All of your personal and business data will be permanently wiped across Money Log:
+              </p>
+              <ul className="text-xs text-rose-700 list-disc list-inside space-y-1 pt-1 font-medium">
+                <li>All income, expense, and transfer transactions</li>
+                <li>All Point of Sale (POS) orders, sales, and products</li>
+                <li>All POS suppliers, purchase bills, and inventory receipts</li>
+                <li>All recurring bills, subscriptions, and renewal schedules</li>
+                <li>All linked bank accounts and Plaid data</li>
+                <li>All custom categories, budgets, and financial analytics</li>
+                <li>Your profile and login credentials</li>
+              </ul>
+            </div>
+
+            {deleteError && (
+              <p className="text-xs font-semibold text-rose-600">{deleteError}</p>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-3">
+              <Button
+                variant="outline"
+                size="md"
+                disabled={deleteAccountMutation.isPending}
+                onClick={() => setDeleteStep(1)}
+              >
+                Back
+              </Button>
+              <Button
+                variant="danger"
+                size="md"
+                loading={deleteAccountMutation.isPending}
+                disabled={deleteAccountMutation.isPending}
+                onClick={handleConfirmDelete}
+                className="bg-rose-600 hover:bg-rose-700 text-white"
+              >
+                Permanently Delete Everything
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
