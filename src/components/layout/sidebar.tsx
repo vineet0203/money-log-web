@@ -9,6 +9,7 @@ import {
   ShoppingCart, 
   CircleDollarSign, 
   Repeat,
+  Receipt,
   ChevronDown,
   ChevronRight,
   Menu,
@@ -37,6 +38,11 @@ const menuItems: MenuItem[] = [
       { title: "Income & Expenses", href: "/transactions" },
       { title: "Categories", href: "/settings/categories" },
     ]
+  },
+  {
+    title: "Bills & Payments",
+    icon: Receipt,
+    href: "/bills",
   },
   {
     title: "Subscriptions Management",
@@ -153,7 +159,7 @@ export function Sidebar() {
       <div 
         className={`fixed md:relative top-0 left-0 h-screen bg-[#0F172A] text-slate-300 transition-all duration-300 z-50 shadow-xl flex flex-col ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-        } ${isCollapsed ? 'md:w-16 w-72' : 'w-72'}`}
+        } ${isCollapsed ? 'md:w-16 w-64' : 'w-64'}`}
       >
         {/* Header / Logo */}
         <div className="h-20 flex items-center justify-between px-4 border-b border-slate-800/50 flex-shrink-0">
@@ -217,19 +223,19 @@ export function Sidebar() {
           if (item.href) {
             // Single Link Item
             return (
-              <div key={index} className={`px-3 py-1.5 ${index !== menuItems.length - 1 ? 'border-b border-slate-800/50 mb-1' : ''}`}>
+              <div key={index} className={`px-2.5 py-1.5 ${index !== menuItems.length - 1 ? 'border-b border-slate-800/50 mb-1' : ''}`}>
                 <div className="relative">
                   <Link 
                     href={item.href}
                     onClick={() => setIsMobileOpen(false)}
-                    className={`flex text-sm items-center ${isCollapsed ? 'justify-center py-2' : 'gap-3 px-3 py-2'} rounded-xl transition-all duration-200 group ${
+                    className={`flex text-[13px] items-center ${isCollapsed ? 'justify-center py-2' : 'gap-2.5 px-2.5 py-2'} rounded-xl transition-all duration-200 group ${
                       isActive 
                         ? 'bg-[#159A1D] text-white shadow-md' 
                         : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                     }`}
                     title={isCollapsed ? item.title : undefined}
                   >
-                    <Icon size={20} className={`flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`} />
+                    <Icon size={18} className={`flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`} />
                     {!isCollapsed && <span className="font-medium">{item.title}</span>}
                   </Link>
                 </div>
@@ -239,23 +245,23 @@ export function Sidebar() {
 
           // Expandable Item
           return (
-            <div key={index} className={`px-3 py-1.5 ${index !== menuItems.length - 1 ? 'border-b border-slate-800/50 mb-1' : ''}`}>
+            <div key={index} className={`px-2.5 py-1.5 ${index !== menuItems.length - 1 ? 'border-b border-slate-800/50 mb-1' : ''}`}>
               <div className="relative">
                 <button
                   onClick={() => toggleMenu(item.title)}
-                  className={`w-full flex text-sm items-center ${isCollapsed ? 'justify-center py-2' : 'gap-3 px-3 py-2'} rounded-xl transition-all duration-200 group ${
+                  className={`w-full flex text-[13px] items-center ${isCollapsed ? 'justify-center py-2' : 'gap-2.5 px-2.5 py-2'} rounded-xl transition-all duration-200 group ${
                     isActive
                       ? 'bg-[#159A1D] text-white shadow-md' 
                       : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200'
                   }`}
                   title={isCollapsed ? item.title : undefined}
                 >
-                  <Icon size={20} className={`flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                  <Icon size={18} className={`flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                   {!isCollapsed && (
                     <>
                       <span className="flex-1 text-left font-medium">{item.title}</span>
                       <span className={`transition-transform duration-200 ${isActive ? 'text-white' : 'text-slate-500'}`}>
-                        {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                        {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                       </span>
                     </>
                   )}
@@ -264,7 +270,7 @@ export function Sidebar() {
 
               {/* Sub-menu */}
               {!isCollapsed && isOpen && item.items && (
-                <div className="mt-1 space-y-1 pl-11 pr-3 pb-1">
+                <div className="mt-1 space-y-1 pl-8 pr-2 pb-1">
                   {item.items.map((subItem, subIndex) => {
                     const isSubActive = isPathActive(subItem.href);
                     return (
@@ -272,7 +278,7 @@ export function Sidebar() {
                         key={subIndex}
                         href={subItem.href}
                         onClick={() => setIsMobileOpen(false)}
-                        className={`flex items-center gap-3 py-1.5 px-3 rounded-lg text-sm transition-colors relative overflow-hidden ${
+                        className={`flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-[13px] transition-colors relative overflow-hidden ${
                           isSubActive ? 'text-white font-medium bg-slate-800/50' : 'text-slate-200 hover:text-white hover:bg-slate-800/30'
                         }`}
                       >

@@ -10,10 +10,15 @@ export const signupSchema = z
       .min(1, 'Please enter your email address')
       .email('Please enter a valid email address'),
     phone: z
-      .preprocess((val) => val ?? '', z.string().min(1, 'Please enter your mobile phone number'))
-      .refine((val) => Boolean(val && isValidPhoneNumber(val)), {
-        message: 'Please enter a valid phone number for the selected country',
-      }),
+      .preprocess(
+        (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+        z
+          .string()
+          .optional()
+          .refine((val) => !val || isValidPhoneNumber(val), {
+            message: 'Please enter a valid phone number for the selected country',
+          })
+      ),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters')

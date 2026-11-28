@@ -59,7 +59,7 @@ export default function SignupPage() {
       {
         name: validData.name,
         email: validData.email,
-        phone: validData.phone,
+        phone: validData.phone || undefined,
         password: validData.password,
       },
       {
@@ -243,8 +243,8 @@ export default function SignupPage() {
 
                 {/* Mobile Phone Number with Country Code Validation */}
                 <div className="w-full space-y-1">
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                    Mobile Number <span className="text-rose-500">*</span>
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                    Mobile Number <span className="text-xs font-normal text-slate-400">(Optional)</span>
                   </label>
                   <div
                     className={`flex items-center w-full rounded-xl border bg-white px-3.5 text-sm transition-all shadow-xs focus-within:ring-2 [&_.PhoneInputInput]:py-2.5 [&_.PhoneInputInput]:text-sm [&_.PhoneInputInput]:font-medium [&_.PhoneInputInput]:text-slate-900 [&_.PhoneInputInput]:placeholder:text-slate-400 [&_.PhoneInputCountry]:mr-2.5 ${

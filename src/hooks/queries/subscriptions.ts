@@ -280,6 +280,9 @@ export const usePayOccurrence = () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['reports'] });
+      queryClient.invalidateQueries({ queryKey: ['billStats'] });
+      queryClient.invalidateQueries({ queryKey: ['billsList'] });
+      queryClient.invalidateQueries({ queryKey: ['billsCalendar'] });
     },
   });
 };
@@ -412,6 +415,120 @@ export const useUndoSubscriptionPayment = () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['reports'] });
+      queryClient.invalidateQueries({ queryKey: ['billStats'] });
+      queryClient.invalidateQueries({ queryKey: ['billsList'] });
+      queryClient.invalidateQueries({ queryKey: ['billsCalendar'] });
+    },
+  });
+};
+
+export interface BillStatsResponse {
+  month: string;
+  monthlyBills: { amount: number; count: number };
+  remainingToPay: { amount: number; count: number };
+  paidThisMonth: { amount: number; count: number };
+  nextDue: {
+    id: number;
+    recurring_id: number;
+    name: string;
+    due_date: string;
+    amount: number;
+  } | null;
+}
+
+export const useGetBillStats = (month?: string) => {
+  return useQuery<BillStatsResponse>({
+    queryKey: ['billStats', month || 'current'],
+    queryFn: async () => {
+      const { data } = await api.get('/subscriptions/bills-stats', {
+        params: month ? { month } : undefined,
+      });
+      return data;
+    },
+  });
+};
+
+export interface BillListItem {
+  id: number;
+  recurring_id: number;
+  name: string;
+  frequency: RecurrenceFrequency;
+  auto_post: number | boolean;
+  category_id: number | null;
+  category_name: string | null;
+  category_icon: string | null;
+  category_color: string | null;
+  due_date: string;
+  amount: number;
+  raw_status: 'due' | 'paid' | 'missed';
+  status: 'Due' | 'Scheduled' | 'Paid' | 'Overdue';
+  transaction_id: number | null;
+  paid_at: string | null;
+}
+
+export interface BillsListResponse {
+  month: string;
+  tabCounts: {
+    all: number;
+    due_soon: number;
+    scheduled: number;
+    paid: number;
+    overdue: number;
+  };
+  data: BillListItem[];
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+  };
+}
+
+export const useGetBillsList = (
+  tab: 'all' | 'due_soon' | 'scheduled' | 'paid' | 'overdue' = 'all',
+  page: number = 1,
+  limit: number = 10,
+  month?: string
+) => {
+  return useQuery<BillsListResponse>({
+    queryKey: ['billsList', month || 'current', tab, page, limit],
+    queryFn: async () => {
+      const { data } = await api.get('/subscriptions/bills-list', {
+        params: {
+          tab,
+          page,
+          limit,
+          ...(month ? { month } : {}),
+        },
+      });
+      return data;
+    },
+  });
+};
+
+export interface BillCalendarItem {
+  id: number;
+  recurring_id: number;
+  name: string;
+  due_date: string;
+  day: number;
+  amount: number;
+  status: 'Due' | 'Paid' | 'Scheduled' | 'Overdue';
+}
+
+export interface BillsCalendarResponse {
+  month: string;
+  data: BillCalendarItem[];
+}
+
+export const useGetBillsCalendar = (month?: string) => {
+  return useQuery<BillsCalendarResponse>({
+    queryKey: ['billsCalendar', month || 'current'],
+    queryFn: async () => {
+      const { data } = await api.get('/subscriptions/bills-calendar', {
+        params: month ? { month } : undefined,
+      });
+      return data;
     },
   });
 };

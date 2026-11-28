@@ -50,7 +50,7 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
   // Recurrence rule parameters
   const [frequency, setFrequency] = useState<RecurrenceFrequency>('monthly');
   const [intervalCount, setIntervalCount] = useState<number>(1);
-  const [byMonthDay, setByMonthDay] = useState<number>(new Date().getDate());
+  const [byMonthDay, setByMonthDay] = useState<string>(String(new Date().getDate()));
   const [byWeekday, setByWeekday] = useState<number>(new Date().getDay());
   const [endMode, setEndMode] = useState<RecurrenceEndMode>('never');
   const [endDate, setEndDate] = useState<string>('');
@@ -78,10 +78,12 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
       );
       setIntervalCount(subscription.interval_count || 1);
       setByMonthDay(
-        subscription.by_month_day ||
-          (subscription.start_date
-            ? new Date(subscription.start_date).getDate()
-            : new Date().getDate())
+        String(
+          subscription.by_month_day ||
+            (subscription.start_date
+              ? new Date(subscription.start_date).getDate()
+              : new Date().getDate())
+        )
       );
       setByWeekday(
         subscription.by_weekday !== undefined && subscription.by_weekday !== null
@@ -106,7 +108,7 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
       setStartDate(today);
       setFrequency('monthly');
       setIntervalCount(1);
-      setByMonthDay(new Date().getDate());
+      setByMonthDay(String(new Date().getDate()));
       setByWeekday(new Date().getDay());
       setEndMode('never');
       setEndDate('');
@@ -131,7 +133,7 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
     try {
       const dt = new Date(newDate);
       if (!isNaN(dt.getTime())) {
-        setByMonthDay(dt.getDate());
+        setByMonthDay(String(dt.getDate()));
         setByWeekday(dt.getDay());
       }
     } catch {
@@ -146,6 +148,17 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
       return;
     }
 
+    const requiresMonthDay = ['monthly', 'quarterly', 'half_yearly', 'yearly'].includes(frequency);
+    const parsedMonthDay = parseInt(byMonthDay, 10);
+    if (requiresMonthDay && (!byMonthDay.trim() || isNaN(parsedMonthDay) || parsedMonthDay < 1 || parsedMonthDay > 31)) {
+      setErrorMsg(
+        type === 'income'
+          ? 'Please enter a valid expected day of month between 1 and 31.'
+          : 'Please enter a valid due day of month between 1 and 31.'
+      );
+      return;
+    }
+
     try {
       if (isEditing && subscription) {
         await updateSubscription({
@@ -156,9 +169,7 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
           billing_cycle: frequency === 'yearly' ? 'yearly' : 'monthly',
           frequency,
           interval_count: intervalCount,
-          by_month_day: ['monthly', 'quarterly', 'half_yearly', 'yearly'].includes(frequency)
-            ? byMonthDay
-            : null,
+          by_month_day: requiresMonthDay ? parsedMonthDay : null,
           by_weekday: ['weekly', 'biweekly'].includes(frequency) ? byWeekday : null,
           end_mode: endMode,
           end_date: endMode === 'on_date' ? endDate : null,
@@ -175,9 +186,7 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
           billing_cycle: frequency === 'yearly' ? 'yearly' : 'monthly',
           frequency,
           interval_count: intervalCount,
-          by_month_day: ['monthly', 'quarterly', 'half_yearly', 'yearly'].includes(frequency)
-            ? byMonthDay
-            : null,
+          by_month_day: requiresMonthDay ? parsedMonthDay : null,
           by_weekday: ['weekly', 'biweekly'].includes(frequency) ? byWeekday : null,
           end_mode: endMode,
           end_date: endMode === 'on_date' ? endDate : null,
@@ -334,11 +343,16 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
                 {type === 'income' ? 'Expected Day of Month (1 - 31)' : 'Due Day of Month (1 - 31)'}
               </label>
               <input
-                type="number"
-                min="1"
-                max="31"
+                type="text"
+                inputMode="numeric"
                 value={byMonthDay}
-                onChange={(e) => setByMonthDay(Math.min(31, Math.max(1, parseInt(e.target.value, 10) || 1)))}
+                placeholder="1 - 31"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '' || /^\d{1,2}$/.test(val)) {
+                    setByMonthDay(val);
+                  }
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D]"
               />
               <p className="text-[11px] font-medium text-slate-400 mt-1">
@@ -409,7 +423,13 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
           startDate={startDate}
           frequency={frequency}
           intervalCount={intervalCount}
-          byMonthDay={['monthly', 'quarterly', 'half_yearly', 'yearly'].includes(frequency) ? byMonthDay : undefined}
+          byMonthDay={
+            ['monthly', 'quarterly', 'half_yearly', 'yearly'].includes(frequency) &&
+            parseInt(byMonthDay, 10) >= 1 &&
+            parseInt(byMonthDay, 10) <= 31
+              ? parseInt(byMonthDay, 10)
+              : undefined
+          }
           byWeekday={['weekly', 'biweekly'].includes(frequency) ? byWeekday : undefined}
           endMode={endMode}
           endDate={endMode === 'on_date' ? endDate : undefined}
