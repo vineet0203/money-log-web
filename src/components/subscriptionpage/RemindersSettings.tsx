@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, Minus, Plus, MessageSquareText, Mail, Save } from 'lucide-react';
+import { Bell, Minus, Plus, Mail, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useGetProfile } from '@/hooks/queries/user';
 import { useUpdateSubscription } from '@/hooks/queries/subscriptions';
@@ -28,46 +28,23 @@ export function RemindersSettings({ subscriptionId, initialSettings, billingCycl
 
   const handleToggleReminders = (enabled: boolean) => {
     if (enabled) {
-      const globalSms = profile?.global_sms_enabled ?? false;
       const globalEmail = profile?.global_email_enabled ?? false;
 
-      if (!globalSms && !globalEmail) {
-        enqueueSnackbar('Please enable SMS or Email in global Notification Settings first.', { variant: 'error' });
+      if (!globalEmail) {
+        enqueueSnackbar('Please enable Email in global Notification Settings first.', { variant: 'error' });
         return;
       }
       
-      setSmsEnabled(Boolean(globalSms));
+      setSmsEnabled(false);
       setEmailEnabled(Boolean(globalEmail));
     }
     setRemindersEnabled(enabled);
-  };
-
-  const handleToggleSms = (enabled: boolean) => {
-    if (enabled) {
-      if (!profile?.global_sms_enabled) {
-        enqueueSnackbar('SMS is disabled globally. Enable it in Notification Settings first.', { variant: 'warning' });
-        return;
-      }
-    } else {
-      // Trying to disable SMS, ensure Email is still enabled
-      if (!emailEnabled) {
-        enqueueSnackbar('At least one notification method (SMS or Email) must be enabled.', { variant: 'warning' });
-        return;
-      }
-    }
-    setSmsEnabled(enabled);
   };
 
   const handleToggleEmail = (enabled: boolean) => {
     if (enabled) {
       if (!profile?.global_email_enabled) {
         enqueueSnackbar('Email is disabled globally. Enable it in Notification Settings first.', { variant: 'warning' });
-        return;
-      }
-    } else {
-      // Trying to disable Email, ensure SMS is still enabled
-      if (!smsEnabled) {
-        enqueueSnackbar('At least one notification method (SMS or Email) must be enabled.', { variant: 'warning' });
         return;
       }
     }
@@ -82,7 +59,7 @@ export function RemindersSettings({ subscriptionId, initialSettings, billingCycl
         id: subscriptionId,
         is_reminder_on: remindersEnabled,
         reminder_days: daysBefore,
-        is_sms_enabled: smsEnabled,
+        is_sms_enabled: false,
         is_email_enabled: emailEnabled,
       },
       {
@@ -164,15 +141,6 @@ export function RemindersSettings({ subscriptionId, initialSettings, billingCycl
           </div>
 
           <div className="h-px bg-slate-200/60 w-full" />
-
-          {/* SMS Notification */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <MessageSquareText size={18} className="text-slate-400" />
-              <span className="font-bold text-slate-700 text-sm">SMS Notification</span>
-            </div>
-            <ToggleSwitch enabled={smsEnabled} onChange={handleToggleSms} />
-          </div>
 
           {/* Email Notification */}
           <div className="flex items-center justify-between">

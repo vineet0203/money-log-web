@@ -405,7 +405,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
                 <p className="text-xs font-semibold text-rose-500 mt-1">{phoneError}</p>
               )}
               <p className="text-[11px] text-slate-400 mt-1 pl-1 font-medium">
-                Used for SMS notifications, security alerts, and contact.
+                Used for account recovery, security alerts, and contact.
               </p>
             </div>
 
@@ -487,7 +487,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
           </div>
           <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">
             <span className="text-xs font-semibold text-slate-400">Authentication</span>
-            <p className="text-sm font-bold text-slate-800">Two-Factor SMS OTP</p>
+            <p className="text-sm font-bold text-slate-800">Password & Email</p>
           </div>
           <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">
             <span className="text-xs font-semibold text-slate-400">Account ID</span>

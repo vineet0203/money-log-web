@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { MessageSquare, Mail, Bell, Loader2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Mail, Bell, Loader2 } from 'lucide-react';
 import { useGetProfile, useUpdateProfile, UserProfile } from '@/hooks/queries/user';
 import { StatInfoTooltip } from '@/components/ui/StatInfoTooltip';
 
@@ -22,19 +22,24 @@ function ToggleSwitch({ enabled, onChange }: { enabled: boolean; onChange: (v: b
 function NotificationSettingsForm({ profile }: { profile: UserProfile }) {
   const updateProfileMutation = useUpdateProfile();
 
-  const [smsEnabled, setSmsEnabled] = useState(profile.global_sms_enabled === 1 || profile.global_sms_enabled === true);
   const [emailEnabled, setEmailEnabled] = useState(profile.global_email_enabled === 1 || profile.global_email_enabled === true);
   const [pushEnabled, setPushEnabled] = useState(profile.global_push_enabled === 1 || profile.global_push_enabled === true);
 
-  const handleToggle = (key: 'sms' | 'email' | 'push', value: boolean) => {
+  // If user previously had SMS enabled, ensure it's turned off in backend
+  useEffect(() => {
+    if (profile.global_sms_enabled === 1 || profile.global_sms_enabled === true) {
+      updateProfileMutation.mutate({ global_sms_enabled: 0 });
+    }
+  }, [profile.global_sms_enabled]);
+
+  const handleToggle = (key: 'email' | 'push', value: boolean) => {
     // Optimistic update
-    if (key === 'sms') setSmsEnabled(value);
     if (key === 'email') setEmailEnabled(value);
     if (key === 'push') setPushEnabled(value);
 
     // Call backend
     const payload = {
-      global_sms_enabled: key === 'sms' ? (value ? 1 : 0) : (smsEnabled ? 1 : 0),
+      global_sms_enabled: 0,
       global_email_enabled: key === 'email' ? (value ? 1 : 0) : (emailEnabled ? 1 : 0),
       global_push_enabled: key === 'push' ? (value ? 1 : 0) : (pushEnabled ? 1 : 0),
     };
@@ -42,7 +47,6 @@ function NotificationSettingsForm({ profile }: { profile: UserProfile }) {
     updateProfileMutation.mutate(payload, {
       onError: () => {
         // Revert optimistic update on failure
-        if (key === 'sms') setSmsEnabled(!value);
         if (key === 'email') setEmailEnabled(!value);
         if (key === 'push') setPushEnabled(!value);
       },
@@ -84,28 +88,6 @@ function NotificationSettingsForm({ profile }: { profile: UserProfile }) {
         <div className="pt-2 pb-1 px-1">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">External Delivery Alert Channels</h4>
         </div>
-
-        {/* SMS Alerts */}
-        <div className="flex items-center justify-between py-1.5 gap-2">
-          <div className="flex items-center gap-3 sm:gap-3 flex-1">
-            <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
-              <MessageSquare className="text-blue-500 w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
-            <div className="flex-1 pr-2">
-              <div className="flex items-center gap-1.5">
-                <h3 className="text-sm sm:text-[17px] font-bold text-slate-900 leading-tight">SMS Alerts</h3>
-                <StatInfoTooltip text="Triggers at 10:00 AM in your local timezone when an active subscription's reminder lead day is reached, sent to your registered phone number." />
-              </div>
-              <p className="text-[11px] sm:text-xs font-medium text-slate-400 mt-0.5 leading-tight">Real-time SMS alerts on your device</p>
-            </div>
-          </div>
-          <ToggleSwitch
-            enabled={smsEnabled}
-            onChange={(val: boolean) => handleToggle('sms', val)}
-          />
-        </div>
-        
-        <hr className="border-slate-50" />
 
         {/* Email Alerts */}
         <div className="flex items-center justify-between py-1.5 gap-2">
