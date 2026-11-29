@@ -488,10 +488,12 @@ export const useGetBillsList = (
   tab: 'all' | 'due_soon' | 'scheduled' | 'paid' | 'overdue' = 'all',
   page: number = 1,
   limit: number = 10,
-  month?: string
+  month?: string,
+  enabled: boolean = true
 ) => {
   return useQuery<BillsListResponse>({
     queryKey: ['billsList', month || 'current', tab, page, limit],
+    enabled,
     queryFn: async () => {
       const { data } = await api.get('/subscriptions/bills-list', {
         params: {

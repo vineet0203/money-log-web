@@ -45,7 +45,13 @@ export function BillsPaymentCenter() {
   const [isAddBillerOpen, setIsAddBillerOpen] = useState(false);
   const [isSelectUpcomingOpen, setIsSelectUpcomingOpen] = useState(false);
   const [payingBill, setPayingBill] = useState<BillListItem | null>(null);
-  const { data: upcomingBillsData, isLoading: isUpcomingLoading } = useGetBillsList('all', 1, 50);
+  const { data: upcomingBillsData, isLoading: isUpcomingLoading } = useGetBillsList(
+    'all',
+    1,
+    50,
+    undefined,
+    isSelectUpcomingOpen
+  );
 
   useEffect(() => {
     setHeaderData('Bill Payment Center', 'Manage, pay, and track all your bills in one place.');
