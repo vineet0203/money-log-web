@@ -40,17 +40,17 @@ const menuItems: MenuItem[] = [
     ]
   },
   {
-    title: "Bills & Payments",
-    icon: Receipt,
-    href: "/bills",
-  },
-  {
     title: "Subscriptions Management",
     icon: Repeat,
     items: [
       { title: "Subscriptions", href: "/subscriptions" },
       { title: "Renewal Reminders", href: "/subscriptions/reminders" },
     ]
+  },
+  {
+    title: "Bills & Payments",
+    icon: Receipt,
+    href: "/bills",
   },
   {
     title: "Point of Sale",
