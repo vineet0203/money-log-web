@@ -148,11 +148,14 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      // Check if we have a refresh token
-      const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
-      if (!refreshToken) {
-        logoutUser('No refresh token present');
-        return Promise.reject(error);
+      // Check if we have a refresh token in localStorage or cookies
+      let refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
+      if (!refreshToken && typeof document !== 'undefined') {
+        const match = document.cookie.match(/(?:^|;\s*)refreshToken=([^;]*)/);
+        if (match) {
+          refreshToken = decodeURIComponent(match[1]);
+          localStorage.setItem('refreshToken', refreshToken);
+        }
       }
 
       // If already refreshing, queue this request until the refresh finishes
@@ -173,7 +176,7 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const res = await api.post('/auth/refresh-token', { refreshToken });
+        const res = await api.post('/auth/refresh-token', refreshToken ? { refreshToken } : {});
         const newAccessToken = res.data.accessToken;
         const newRefreshToken = res.data.refreshToken;
 

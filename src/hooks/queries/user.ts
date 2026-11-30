@@ -12,6 +12,14 @@ export interface UserProfile {
   global_push_enabled?: boolean | number;
   timezone?: string;
   created_at?: string;
+  subscription?: {
+    has_selected_plan?: boolean;
+    plan_id: 'free' | 'personal-pro' | 'family-business' | null;
+    billing_interval: 'monthly' | 'yearly' | null;
+    status: string | null;
+    current_period_end: string | null;
+    cancel_at_period_end: boolean;
+  };
 }
 
 export const useGetProfile = () => {

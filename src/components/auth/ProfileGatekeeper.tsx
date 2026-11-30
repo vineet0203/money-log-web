@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useGetProfile } from '@/hooks/queries/user';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { logoutUser } from '@/lib/axios';
 
 export function ProfileGatekeeper({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const { data: profile, isLoading, isError, error, refetch } = useGetProfile();
 
   // Immediately logout if unauthenticated (401) or user account no longer exists in database (404)
@@ -20,7 +22,15 @@ export function ProfileGatekeeper({ children }: { children: React.ReactNode }) {
     }
   }, [isError, error]);
 
-  if (isLoading) {
+  // Redirect users (including older accounts) who have not selected a plan yet
+  const needsPlanSelection = Boolean(profile?.subscription && !profile.subscription.has_selected_plan);
+  useEffect(() => {
+    if (needsPlanSelection) {
+      router.replace('/select-plan');
+    }
+  }, [needsPlanSelection, router]);
+
+  if (isLoading || needsPlanSelection) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-[#0F172A]">
         <Loader2 className="w-8 h-8 animate-spin text-[#159A1D]" />

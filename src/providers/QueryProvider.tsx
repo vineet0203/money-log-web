@@ -67,6 +67,16 @@ export default function QueryProvider({ children }: { children: React.ReactNode 
         maxSnack={3} 
         autoHideDuration={20000}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        style={{
+          maxWidth: '500px',
+          maxHeight: 'calc(100vh - 32px)',
+          overflowY: 'auto',
+          wordBreak: 'break-word',
+          alignItems: 'flex-start',
+        }}
+        classes={{
+          containerRoot: 'max-w-[500px]',
+        }}
         action={(snackbarId) => (
           <button onClick={() => closeSnackbar(snackbarId)} className="text-white hover:text-slate-200 transition-colors">
             <X size={18} />

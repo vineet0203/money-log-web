@@ -106,7 +106,7 @@ function VerifyEmailForm() {
         onSuccess: () => {
           setIsSuccess(true);
           setTimeout(() => {
-            window.location.href = '/dashboard';
+            window.location.href = '/select-plan';
           }, 800);
         },
         onError: (err: any) => {

@@ -53,11 +53,13 @@ export function middleware(request: NextRequest) {
     '/overview',
     '/transactions',
     '/subscriptions',
+    '/bills',
     '/payables',
     '/budget',
     '/goals',
     '/notifications',
     '/profile',
+    '/billing',
     '/settings',
     '/account',
     '/pos'

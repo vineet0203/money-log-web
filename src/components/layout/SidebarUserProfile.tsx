@@ -3,11 +3,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useGetProfile } from '@/hooks/queries/user';
 import { useLogout } from '@/hooks/queries/auth';
-import { Loader2, LogOut, User, ChevronUp, ChevronDown, Settings, Bell } from 'lucide-react';
+import { Loader2, LogOut, User, ChevronUp, ChevronDown, Settings, Bell, Crown, RefreshCw, Sparkles, CreditCard } from 'lucide-react';
 import Link from 'next/link';
 import { Modal } from '@/components/ui/Modal';
 import { useQueryClient } from '@tanstack/react-query';
 import { logoutUser } from '@/lib/axios';
+import { getPlanById } from '@/config/plans';
 
 interface SidebarUserProfileProps {
   isCollapsed: boolean;
@@ -54,6 +55,20 @@ export function SidebarUserProfile({ isCollapsed, isMobileOpen }: SidebarUserPro
   };
 
   const isCollapsedDesktop = isCollapsed && !isMobileOpen;
+  const sub = profile?.subscription;
+  const currentPlan = getPlanById(sub?.plan_id);
+  const needsRecharge =
+    currentPlan.id !== 'free' &&
+    (['past_due', 'canceled', 'expired'].includes(sub?.status || '') ||
+      Boolean(sub?.cancel_at_period_end));
+  const daysLeft = (() => {
+    if (!sub?.current_period_end || currentPlan.id === 'free') return null;
+    const end = new Date(sub.current_period_end);
+    if (isNaN(end.getTime())) return null;
+    return Math.ceil((end.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  })();
+  const isDueSoon = daysLeft !== null && daysLeft <= 15;
+  const showUpgradeCta = needsRecharge || currentPlan.id !== 'family-business';
 
   return (
     <div 
@@ -82,6 +97,10 @@ export function SidebarUserProfile({ isCollapsed, isMobileOpen }: SidebarUserPro
               <p className="text-xs text-slate-400 truncate">
                 {profile?.email || profile?.phone_number || 'No email provided'}
               </p>
+              <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#159A1D]/20 text-emerald-300">
+                <Crown size={10} />
+                {currentPlan.name} Plan
+              </span>
             </div>
           </div>
           <div className="p-2 space-y-1">
@@ -93,6 +112,33 @@ export function SidebarUserProfile({ isCollapsed, isMobileOpen }: SidebarUserPro
               <User size={16} />
               Profile
             </Link>
+            <Link 
+              href="/billing"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-3 px-3 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-colors"
+            >
+              <CreditCard size={16} />
+              Billing
+            </Link>
+            {showUpgradeCta && (
+              <Link
+                href="/select-plan"
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition-colors ${
+                  needsRecharge
+                    ? 'text-amber-300 hover:bg-amber-500/15'
+                    : 'text-emerald-300 hover:bg-[#159A1D]/15'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  {needsRecharge ? <RefreshCw size={16} /> : <Sparkles size={16} />}
+                  {needsRecharge ? 'Recharge Plan' : 'Upgrade Plan'}
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/10">
+                  {needsRecharge ? 'Renew' : currentPlan.id === 'personal-pro' ? 'Plus' : 'Pro'}
+                </span>
+              </Link>
+            )}
             <Link 
               href="/notifications"
               onClick={() => setIsOpen(false)}
@@ -150,6 +196,17 @@ export function SidebarUserProfile({ isCollapsed, isMobileOpen }: SidebarUserPro
               </p>
               <p className="text-xs text-slate-500 truncate">
                 {profile?.email || 'No email provided'}
+              </p>
+              <p className="text-[10px] font-semibold text-emerald-400 truncate mt-0.5 flex items-center gap-1">
+                <Crown size={10} className="shrink-0" />
+                <span>{currentPlan.name}</span>
+                {needsRecharge ? (
+                  <span className="text-amber-400">• Needs Renewal</span>
+                ) : isDueSoon && daysLeft !== null ? (
+                  <span className="text-amber-400">
+                    • {daysLeft <= 0 ? 'Due today' : `Renews in ${daysLeft}d`}
+                  </span>
+                ) : null}
               </p>
             </div>
             <div className="text-slate-500">

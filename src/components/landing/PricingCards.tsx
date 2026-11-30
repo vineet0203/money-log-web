@@ -1,93 +1,55 @@
 "use client";
 
 import { useState } from "react";
-import { Check, DollarSign } from "lucide-react";
+import { Check, DollarSign, Loader2 } from "lucide-react";
 import Link from "next/link";
-
-const PLANS = [
-  {
-    id: "free",
-    name: "Free",
-    tagline: "Get started with the essentials at no cost.",
-    monthly: 0,
-    yearly: 0,
-    popular: false,
-    cta: "Get Started",
-    listLabel: "What's included",
-    features: [
-      "Personal Finance Dashboard",
-      "Connect up to 3 accounts",
-      "Basic Transaction Tracking",
-      "Basic Reports",
-      "Payment Notifications",
-    ],
-  },
-  {
-    id: "personal-pro",
-    name: "Personal Pro",
-    tagline: "Everything you need for full financial control.",
-    monthly: 9.99,
-    yearly: 7.99,
-    popular: true,
-    cta: "Get Personal Pro",
-    listLabel: "Everything in Free, plus",
-    features: [
-      "Unlimited Bank Accounts",
-      "Income & Expense Tracking",
-      "Advanced Budgeting",
-      "Bill Pay & Reminders",
-      "Subscription Management",
-      "Premium Reports & Downloads",
-      "Detailed Spending Insights",
-    ],
-  },
-  {
-    id: "family-business",
-    name: "Family & Business",
-    tagline: "For teams, families, and growing businesses.",
-    monthly: 19.99,
-    yearly: 15.99,
-    popular: false,
-    cta: "Get Started",
-    listLabel: "Everything in Pro, plus",
-    features: [
-      "Up to 5 Users",
-      "Invoicing & Business Tools",
-      "EMI & Loan Monitoring",
-      "Advanced Reporting",
-      "Priority Feature Updates",
-      "Tax & Receipt Organizer",
-      "Priority Support",
-    ],
-  },
-];
+import { BillingInterval, PlanId, PLANS } from "@/config/plans";
 
 const money = (value: number) =>
   value === 0 ? "Free" : `$${value.toFixed(2)}`;
 
+export interface PricingCardsProps {
+  onSelectPlan?: (planId: PlanId, interval: BillingInterval) => void;
+  loadingPlan?: PlanId | null;
+  currentPlanId?: PlanId | null;
+  currentInterval?: BillingInterval | null;
+  hideHeading?: boolean;
+  hideFreePlan?: boolean;
+}
+
 /**
- * Shared pricing cards section used on both the homepage and `/pricing` page.
- * Includes the heading, billing toggle, and 3-tier plan cards.
+ * Shared pricing cards section used on the homepage, `/pricing`, `/select-plan`, and `/profile` upgrade modal.
  */
-export default function PricingCards() {
-  const [yearly, setYearly] = useState(false);
+export default function PricingCards({
+  onSelectPlan,
+  loadingPlan = null,
+  currentPlanId = null,
+  currentInterval = null,
+  hideHeading = false,
+  hideFreePlan = false,
+}: PricingCardsProps) {
+  const [yearly, setYearly] = useState(currentInterval === "yearly");
+  const interval: BillingInterval = yearly ? "yearly" : "monthly";
+  const visiblePlans = hideFreePlan ? PLANS.filter((p) => p.id !== "free") : PLANS;
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col items-center w-full">
       {/* Heading */}
-      <div className="group mb-7 flex flex-col items-center gap-2 text-center sm:mb-8">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 shadow-sm transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-6 sm:h-10 sm:w-10">
-            <DollarSign className="h-4 w-4 text-white sm:h-5 sm:w-5" strokeWidth={2.5} />
-          </span>
-          <h2 className="text-lg font-bold tracking-tight text-blue-950 sm:text-xl lg:text-2xl">
-            Simple, Transparent Pricing
-          </h2>
+      {!hideHeading && (
+        <div className="group mb-7 flex flex-col items-center gap-2 text-center sm:mb-8">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 shadow-sm transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-6 sm:h-10 sm:w-10">
+              <DollarSign className="h-4 w-4 text-white sm:h-5 sm:w-5" strokeWidth={2.5} />
+            </span>
+            <h2 className="text-lg font-bold tracking-tight text-blue-950 sm:text-xl lg:text-2xl">
+              Simple, Transparent Pricing
+            </h2>
+          </div>
+          <p className="text-xs text-slate-500 sm:text-sm">
+            Choose the plan that fits your needs.
+          </p>
         </div>
-        <p className="text-xs text-slate-500 sm:text-sm">
-          Choose the plan that fits your needs.
-        </p>
-      </div>
+      )}
 
       {/* Billing Toggle */}
       <div className="mb-10 flex justify-center sm:mb-14">
@@ -119,10 +81,18 @@ export default function PricingCards() {
       </div>
 
       {/* Plan Cards */}
-      <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-stretch gap-8 md:grid-cols-3">
-        {PLANS.map((plan) => {
+      <div
+        className={`mx-auto grid w-full max-w-[1200px] grid-cols-1 items-stretch gap-8 ${
+          visiblePlans.length === 2 ? "md:grid-cols-2 max-w-[820px]" : "md:grid-cols-3"
+        }`}
+      >
+        {visiblePlans.map((plan) => {
           const price = yearly ? plan.yearly : plan.monthly;
           const isPaid = plan.monthly > 0;
+          const isCurrentPlan =
+            currentPlanId === plan.id &&
+            (!isPaid || !currentInterval || currentInterval === interval);
+          const isBusy = loadingPlan === plan.id;
 
           return (
             <div
@@ -171,16 +141,40 @@ export default function PricingCards() {
                 {isPaid && !yearly && "Billed monthly, cancel anytime"}
               </p>
 
-              <Link
-                href="/login"
-                className={`ml-press mt-7 flex w-full items-center justify-center rounded-full px-6 py-3.5 text-[15px] font-bold transition-all duration-300 sm:mt-8 ${
-                  plan.popular
-                    ? "ml-shine bg-brand-green text-white shadow-md shadow-brand-green/20 hover:bg-brand-green-dark"
-                    : "bg-white text-brand-green ring-2 ring-brand-green hover:bg-brand-green hover:text-white"
-                }`}
-              >
-                {plan.cta}
-              </Link>
+              {onSelectPlan ? (
+                <button
+                  type="button"
+                  disabled={loadingPlan !== null || isCurrentPlan}
+                  onClick={() => onSelectPlan(plan.id, interval)}
+                  className={`ml-press mt-7 flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-bold transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed sm:mt-8 ${
+                    plan.popular
+                      ? "ml-shine bg-brand-green text-white shadow-md shadow-brand-green/20 hover:bg-brand-green-dark"
+                      : "bg-white text-brand-green ring-2 ring-brand-green hover:bg-brand-green hover:text-white"
+                  }`}
+                >
+                  {isBusy ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : isCurrentPlan ? (
+                    "Current Plan"
+                  ) : (
+                    plan.cta
+                  )}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className={`ml-press mt-7 flex w-full items-center justify-center rounded-full px-6 py-3.5 text-[15px] font-bold transition-all duration-300 sm:mt-8 ${
+                    plan.popular
+                      ? "ml-shine bg-brand-green text-white shadow-md shadow-brand-green/20 hover:bg-brand-green-dark"
+                      : "bg-white text-brand-green ring-2 ring-brand-green hover:bg-brand-green hover:text-white"
+                  }`}
+                >
+                  {plan.cta}
+                </Link>
+              )}
 
               <p className="mt-8 text-[11px] font-bold tracking-[0.12em] text-blue-950 uppercase">
                 {plan.listLabel}
