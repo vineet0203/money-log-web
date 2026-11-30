@@ -151,6 +151,10 @@ export const useAddSubscription = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+      queryClient.invalidateQueries({ queryKey: ['billers'] });
+      queryClient.invalidateQueries({ queryKey: ['billStats'] });
+      queryClient.invalidateQueries({ queryKey: ['billsList'] });
+      queryClient.invalidateQueries({ queryKey: ['billsCalendar'] });
       queryClient.invalidateQueries({ queryKey: ['catchUpOccurrences'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -180,6 +184,10 @@ export const useUpdateSubscription = () => {
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['subscriptions', String(variables.id)] });
       queryClient.invalidateQueries({ queryKey: ['occurrences', String(variables.id)] });
+      queryClient.invalidateQueries({ queryKey: ['billers'] });
+      queryClient.invalidateQueries({ queryKey: ['billStats'] });
+      queryClient.invalidateQueries({ queryKey: ['billsList'] });
+      queryClient.invalidateQueries({ queryKey: ['billsCalendar'] });
       queryClient.invalidateQueries({ queryKey: ['catchUpOccurrences'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -253,7 +261,8 @@ export const usePayOccurrence = () => {
       amount,
       date,
       category_id,
-      notes
+      notes,
+      receipt,
     }: {
       subscriptionId: string | number;
       occurrenceId: number;
@@ -261,7 +270,24 @@ export const usePayOccurrence = () => {
       date?: string;
       category_id?: number | null;
       notes?: string;
+      receipt?: File | null;
     }) => {
+      if (receipt) {
+        const formData = new FormData();
+        if (amount !== undefined) formData.append('amount', String(amount));
+        if (date) formData.append('date', date);
+        if (category_id !== undefined && category_id !== null) {
+          formData.append('category_id', String(category_id));
+        }
+        if (notes) formData.append('notes', notes);
+        formData.append('receipt', receipt);
+        const { data } = await api.post(
+          `/subscriptions/${subscriptionId}/occurrences/${occurrenceId}/pay`,
+          formData,
+          { headers: { 'Content-Type': 'multipart/form-data' } }
+        );
+        return data;
+      }
       const { data } = await api.post(`/subscriptions/${subscriptionId}/occurrences/${occurrenceId}/pay`, {
         amount,
         date,
@@ -450,10 +476,14 @@ export const useGetBillStats = (month?: string) => {
 
 export interface BillListItem {
   id: number;
-  recurring_id: number;
+  recurring_id: number | null;
+  item_type?: 'occurrence' | 'biller';
   name: string;
-  frequency: RecurrenceFrequency;
+  frequency: RecurrenceFrequency | null;
   auto_post: number | boolean;
+  account_number?: string | null;
+  phone_number?: string | null;
+  email?: string | null;
   category_id: number | null;
   category_name: string | null;
   category_icon: string | null;
@@ -474,6 +504,7 @@ export interface BillsListResponse {
     scheduled: number;
     paid: number;
     overdue: number;
+    billers?: number;
   };
   data: BillListItem[];
   pagination: {
@@ -484,15 +515,18 @@ export interface BillsListResponse {
   };
 }
 
+export type BillListTab = 'all' | 'due_soon' | 'scheduled' | 'paid' | 'overdue' | 'billers';
+
 export const useGetBillsList = (
-  tab: 'all' | 'due_soon' | 'scheduled' | 'paid' | 'overdue' = 'all',
+  tab: BillListTab = 'all',
   page: number = 1,
   limit: number = 10,
   month?: string,
-  enabled: boolean = true
+  enabled: boolean = true,
+  search: string = ''
 ) => {
   return useQuery<BillsListResponse>({
-    queryKey: ['billsList', month || 'current', tab, page, limit],
+    queryKey: ['billsList', month || 'current', tab, page, limit, search],
     enabled,
     queryFn: async () => {
       const { data } = await api.get('/subscriptions/bills-list', {
@@ -500,6 +534,7 @@ export const useGetBillsList = (
           tab,
           page,
           limit,
+          ...(search.trim() ? { search: search.trim() } : {}),
           ...(month ? { month } : {}),
         },
       });
