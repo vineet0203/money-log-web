@@ -16,14 +16,15 @@ import {
   Receipt,
 } from 'lucide-react';
 import { useAppData } from '@/providers/AppDataProvider';
-import { BillListItem, useGetBillStats, useGetBillsList } from '@/hooks/queries/subscriptions';
+import { BillListItem, BillListTab, useGetBillStats, useGetBillsList } from '@/hooks/queries/subscriptions';
 import { DataTable, Column } from '@/components/ui/DataTable';
 import { Tabs, TabItem } from '@/components/ui/Tabs';
+import { SearchInput } from '@/components/ui/SearchInput';
 import { QuickActionsCard, PaymentCalendarCard } from './BillsCalendarCard';
 import { AddBillerModal, AddTransactionModal, PayBillModal, SelectUpcomingBillModal } from './BillModals';
 import { CATEGORY_STYLES, STATUS_STYLES } from './types';
 
-type BillFilterTab = 'all' | 'due_soon' | 'scheduled' | 'paid' | 'overdue';
+type BillFilterTab = BillListTab;
 
 const BILL_ICONS: Record<string, React.ElementType> = {
   Mortgage: Home,
@@ -39,18 +40,26 @@ export function BillsPaymentCenter() {
   const [activeTab, setActiveTab] = useState<BillFilterTab>('all');
   const [page, setPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [search, setSearch] = useState('');
   const { data: billStats, isLoading: isStatsLoading } = useGetBillStats();
-  const { data: billsListData, isLoading: isListLoading } = useGetBillsList(activeTab, page, itemsPerPage);
+  const { data: billsListData, isLoading: isListLoading } = useGetBillsList(
+    activeTab,
+    page,
+    itemsPerPage,
+    undefined,
+    true,
+    search
+  );
   const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
   const [isAddBillerOpen, setIsAddBillerOpen] = useState(false);
-  const [isSelectUpcomingOpen, setIsSelectUpcomingOpen] = useState(false);
+  const [selectModalMode, setSelectModalMode] = useState<'pay' | 'transaction' | null>(null);
   const [payingBill, setPayingBill] = useState<BillListItem | null>(null);
   const { data: upcomingBillsData, isLoading: isUpcomingLoading } = useGetBillsList(
     'all',
     1,
     50,
     undefined,
-    isSelectUpcomingOpen
+    selectModalMode !== null
   );
 
   useEffect(() => {
@@ -64,9 +73,13 @@ export function BillsPaymentCenter() {
     { id: 'scheduled', label: 'Scheduled', count: tabCounts?.scheduled ?? 0 },
     { id: 'paid', label: 'Paid', count: tabCounts?.paid ?? 0 },
     { id: 'overdue', label: 'Overdue', count: tabCounts?.overdue ?? 0 },
+    { id: 'billers', label: 'Billers & Vendors', count: tabCounts?.billers ?? 0 },
   ];
 
-  const bills = billsListData?.data ?? [];
+  const bills = (billsListData?.data ?? []).map((item) => ({
+    ...item,
+    row_key: `${item.item_type || 'occurrence'}-${item.id}`,
+  }));
   const pagination = billsListData?.pagination;
 
   const columns: Column<BillListItem>[] = [
@@ -88,8 +101,11 @@ export function BillsPaymentCenter() {
             <div>
               <p className="text-sm font-semibold text-slate-800">{row.name}</p>
               <p className="text-xs text-slate-500 capitalize">
-                {row.frequency?.replace('_', ' ') || 'Monthly'}
-                {row.auto_post ? ' • Autopay' : ''}
+                {row.item_type === 'biller'
+                  ? row.account_number
+                    ? `Biller • Acct ${row.account_number}`
+                    : 'Biller / Vendor'
+                  : `${row.frequency?.replace('_', ' ') || 'Monthly'}${row.auto_post ? ' • Autopay' : ''}`}
               </p>
             </div>
           </div>
@@ -166,9 +182,11 @@ export function BillsPaymentCenter() {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              if (row.transaction_id) {
+              if (row.item_type === 'biller') {
+                router.push(`/bills/vendors/${row.id}`);
+              } else if (row.transaction_id) {
                 router.push(`/transactions/${row.transaction_id}/edit`);
-              } else {
+              } else if (row.recurring_id) {
                 router.push(`/subscriptions/${row.recurring_id}`);
               }
             }}
@@ -281,9 +299,9 @@ export function BillsPaymentCenter() {
         {/* Quick Actions */}
         <div className="order-1 xl:order-2 xl:col-span-4">
           <QuickActionsCard
-            onPayBill={() => setIsSelectUpcomingOpen(true)}
+            onPayBill={() => setSelectModalMode('pay')}
             onAddBiller={() => setIsAddBillerOpen(true)}
-            onAddTransaction={() => router.push('/transactions/new')}
+            onAddTransaction={() => setSelectModalMode('transaction')}
             onScanBill={() => router.push('/transactions/new')}
           />
         </div>
@@ -303,7 +321,7 @@ export function BillsPaymentCenter() {
               </button>
               <button
                 type="button"
-                onClick={() => router.push('/transactions/new')}
+                onClick={() => setSelectModalMode('transaction')}
                 className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <Plus size={16} />
@@ -312,24 +330,36 @@ export function BillsPaymentCenter() {
             </div>
           </div>
 
-          {/* Filter Tabs */}
-          <div className="px-5 pt-2 border-b border-slate-100 overflow-x-auto custom-scrollbar">
-            <Tabs<BillFilterTab>
-              tabs={filterTabs}
-              activeTab={activeTab}
-              onChange={(tab) => {
-                setActiveTab(tab);
+          {/* Filter Tabs & Search */}
+          <div className="px-5 pt-2 pb-2 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="overflow-x-auto custom-scrollbar">
+              <Tabs<BillFilterTab>
+                tabs={filterTabs}
+                activeTab={activeTab}
+                onChange={(tab) => {
+                  setActiveTab(tab);
+                  setPage(1);
+                }}
+                variant="underline"
+                size="sm"
+              />
+            </div>
+            <SearchInput
+              value={search}
+              onChange={(val) => {
+                setSearch(val);
                 setPage(1);
               }}
-              variant="underline"
-              size="sm"
+              placeholder="Search bills & billers..."
+              className="w-full md:w-56 shrink-0"
             />
           </div>
 
           {/* Bills DataTable */}
-          <DataTable<BillListItem>
+          <DataTable<BillListItem & { row_key: string }>
             data={bills}
             columns={columns}
+            idKey="row_key"
             isLoading={isListLoading}
             density="compact"
             emptyMessage="No bills found in this category."
@@ -365,11 +395,13 @@ export function BillsPaymentCenter() {
         onClose={() => setIsAddBillerOpen(false)}
       />
       <SelectUpcomingBillModal
-        isOpen={isSelectUpcomingOpen}
-        onClose={() => setIsSelectUpcomingOpen(false)}
+        isOpen={selectModalMode !== null}
+        onClose={() => setSelectModalMode(null)}
         bills={upcomingBillsData?.data ?? []}
         isLoading={isUpcomingLoading}
+        mode={selectModalMode || 'pay'}
         onSelectBill={(bill) => setPayingBill(bill)}
+        onNewTransaction={() => router.push('/transactions/new')}
       />
       <PayBillModal
         bill={payingBill}

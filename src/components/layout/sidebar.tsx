@@ -10,6 +10,7 @@ import {
   CircleDollarSign, 
   Repeat,
   Receipt,
+  Building2,
   ChevronDown,
   ChevronRight,
   Menu,
@@ -40,17 +41,22 @@ const menuItems: MenuItem[] = [
     ]
   },
   {
-    title: "Bills & Payments",
-    icon: Receipt,
-    href: "/bills",
-  },
-  {
     title: "Subscriptions Management",
     icon: Repeat,
     items: [
       { title: "Subscriptions", href: "/subscriptions" },
       { title: "Renewal Reminders", href: "/subscriptions/reminders" },
     ]
+  },
+  {
+    title: "Bills & Payments",
+    icon: Receipt,
+    href: "/bills",
+  },
+  {
+    title: "Biller & Vendor Manager",
+    icon: Building2,
+    href: "/bills/vendors",
   },
   {
     title: "Point of Sale",
