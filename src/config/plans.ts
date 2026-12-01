@@ -29,8 +29,8 @@ export const PLANS: PlanMetadata[] = [
     listLabel: "What's included",
     features: [
       'Personal Finance Dashboard',
-      'Basic Transaction Tracking',
-      'Basic Reports',
+      'Income & Expense Tracking',
+      'Basic Financial Reports',
     ],
   },
   {
@@ -45,18 +45,18 @@ export const PLANS: PlanMetadata[] = [
     onboardingCta: 'Subscribe to Pro',
     listLabel: 'Everything in Free, plus',
     features: [
-      'Income & Expense Tracking',
-      'Advanced Budgeting',
-      'Bill Pay & Reminders',
-      'Subscription Management',
-      'Premium Reports & Downloads',
-      'Detailed Spending Insights',
+      'Bills & Payments Center + Calendar',
+      'Biller & Vendor Manager + History',
+      'Subscriptions & Recurring Schedules',
+      'Receipt Uploads & Attachments',
+      'Automated Reminders & Email Alerts',
+      'Full Reports & Export Downloads',
     ],
   },
   {
     id: 'family-business',
     name: 'Family & Business',
-    tagline: 'For teams, families, and growing businesses.',
+    tagline: 'For growing businesses, retail POS, and teams.',
     rank: 2,
     monthly: 19.99,
     yearly: 15.99,
@@ -65,10 +65,11 @@ export const PLANS: PlanMetadata[] = [
     onboardingCta: 'Subscribe to Business Plus',
     listLabel: 'Everything in Pro, plus',
     features: [
-      'Invoicing & Business Tools',
-      'Advanced Reporting',
-      'Priority Feature Updates',
-      'Tax & Receipt Organizer',
+      'POS Register & Thermal Receipts',
+      'Products, Variants & Stock Inventory',
+      'Returns, Refunds & Exchanges',
+      'Suppliers, Purchase Orders & GRNs',
+      'POS Sales & Profit Reports',
       'Priority Support',
     ],
   },
@@ -80,4 +81,43 @@ export const PAID_PLANS = PLANS.filter(
 
 export function getPlanById(id?: string | null): PlanMetadata {
   return PLANS.find((p) => p.id === id) || PLANS[0];
+}
+
+const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing']);
+
+export function getEffectivePlanId(
+  planId?: string | null,
+  status?: string | null,
+  currentPeriodEnd?: string | null
+): PlanId {
+  if (!planId || planId === 'free') return 'free';
+  if (status && !ACTIVE_SUBSCRIPTION_STATUSES.has(status)) return 'free';
+  if (currentPeriodEnd && new Date(currentPeriodEnd) < new Date()) return 'free';
+  return getPlanById(planId).id;
+}
+
+export function hasPlanAccess(
+  currentPlanId?: string | null,
+  requiredPlanId?: PlanId | null,
+  status?: string | null,
+  currentPeriodEnd?: string | null
+): boolean {
+  if (!requiredPlanId || requiredPlanId === 'free') return true;
+  const effectivePlan = getEffectivePlanId(currentPlanId, status, currentPeriodEnd);
+  return getPlanById(effectivePlan).rank >= getPlanById(requiredPlanId).rank;
+}
+
+export function getRequiredPlanForPath(pathname: string): PlanId | null {
+  if (pathname === '/pos' || pathname.startsWith('/pos/')) {
+    return 'family-business';
+  }
+  if (
+    pathname === '/subscriptions' ||
+    pathname.startsWith('/subscriptions/') ||
+    pathname === '/bills' ||
+    pathname.startsWith('/bills/')
+  ) {
+    return 'personal-pro';
+  }
+  return null;
 }

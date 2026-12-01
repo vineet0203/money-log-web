@@ -65,7 +65,8 @@ export default function QueryProvider({ children }: { children: React.ReactNode 
     <QueryClientProvider client={queryClient}>
       <SnackbarProvider 
         maxSnack={3} 
-        autoHideDuration={20000}
+        autoHideDuration={15000}
+        disableWindowBlurListener={true}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
         style={{
           maxWidth: '500px',

@@ -1,14 +1,20 @@
 "use client";
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useGetProfile } from '@/hooks/queries/user';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle, Lock, ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { logoutUser } from '@/lib/axios';
+import {
+  getPlanById,
+  getRequiredPlanForPath,
+  hasPlanAccess,
+} from '@/config/plans';
 
 export function ProfileGatekeeper({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname() || '';
   const { data: profile, isLoading, isError, error, refetch } = useGetProfile();
 
   // Immediately logout if unauthenticated (401) or user account no longer exists in database (404)
@@ -64,6 +70,70 @@ export function ProfileGatekeeper({ children }: { children: React.ReactNode }) {
           >
             Log out
           </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const requiredPlan = getRequiredPlanForPath(pathname);
+  const currentPlanId = profile?.subscription?.plan_id || 'free';
+  const hasAccess = hasPlanAccess(
+    currentPlanId,
+    requiredPlan,
+    profile?.subscription?.status,
+    profile?.subscription?.current_period_end
+  );
+
+  if (requiredPlan && !hasAccess) {
+    const targetPlan = getPlanById(requiredPlan);
+    const currentPlan = getPlanById(currentPlanId);
+
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 p-6">
+        <div className="max-w-lg w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto mb-5">
+            <Lock className="w-7 h-7 text-[#159A1D]" />
+          </div>
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-[#159A1D] border border-emerald-200 mb-3">
+            {targetPlan.name} Feature
+          </span>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">
+            Upgrade to {targetPlan.name}
+          </h2>
+          <p className="text-sm text-slate-500 mb-6">
+            You are currently on the <strong className="text-slate-700">{currentPlan.name}</strong> plan.
+            Upgrade to <strong className="text-slate-700">{targetPlan.name}</strong> to unlock this feature.
+          </p>
+
+          <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-left mb-6 space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+              Included in {targetPlan.name}
+            </p>
+            {targetPlan.features.map((feat) => (
+              <div key={feat} className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                <Check size={14} className="text-[#159A1D] shrink-0" />
+                <span>{feat}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button
+              variant="primary"
+              onClick={() => router.push('/billing')}
+              className="w-full sm:w-auto"
+              rightIcon={<ArrowRight size={15} />}
+            >
+              Upgrade Plan
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => router.push('/dashboard')}
+              className="w-full sm:w-auto"
+            >
+              Back to Dashboard
+            </Button>
+          </div>
         </div>
       </div>
     );

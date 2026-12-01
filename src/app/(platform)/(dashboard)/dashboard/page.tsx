@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useAppData } from '@/providers/AppDataProvider';
 import { SavingsRateCard } from '@/components/dashboardpage/SavingsRateCard';
 import { StatCard } from '@/components/dashboardpage/StatCard';
@@ -14,11 +14,23 @@ import { useGetDashboardOverview } from '@/hooks/queries/dashboard';
 import { Tabs, TabItem } from '@/components/ui/Tabs';
 import { LayoutDashboard, Store } from 'lucide-react';
 import { useQueryTab } from '@/hooks/useQueryTab';
+import { useGetProfile } from '@/hooks/queries/user';
+import { hasPlanAccess } from '@/config/plans';
 
 export default function DashboardPage() {
   const { setHeaderData } = useAppData();
+  const { data: profile } = useGetProfile();
   const { data: dashboard, isLoading } = useGetDashboardOverview();
   const [activeTab, setActiveTab] = useQueryTab<'finance' | 'pos'>('tab', 'finance', ['finance', 'pos']);
+
+  const hasPosAccess = hasPlanAccess(
+    profile?.subscription?.plan_id,
+    'family-business',
+    profile?.subscription?.status,
+    profile?.subscription?.current_period_end
+  );
+
+  const effectiveTab = hasPosAccess ? activeTab : 'finance';
 
   const format = (val: number) =>
     Math.abs(val).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -34,39 +46,45 @@ export default function DashboardPage() {
       label: 'Finance & Accounts',
       icon: LayoutDashboard,
     },
-    {
-      id: 'pos',
-      label: 'Point of Sale (POS)',
-      icon: Store,
-      badge: (
-        <span
-          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full transition-colors ${
-            activeTab === 'pos'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-emerald-100 text-emerald-800'
-          }`}
-        >
-          Live
-        </span>
-      ),
-    },
+    ...(hasPosAccess
+      ? [
+          {
+            id: 'pos' as const,
+            label: 'Point of Sale (POS)',
+            icon: Store,
+            badge: (
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full transition-colors ${
+                  effectiveTab === 'pos'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                Live
+              </span>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
     <div className="mx-auto space-y-6 pb-12 w-full max-w-full">
-      {/* Dashboard View Tabs Container */}
-      <div className="flex items-center max-w-full overflow-x-auto custom-scrollbar pb-0.5">
-        <Tabs<'finance' | 'pos'>
-          tabs={dashboardTabs}
-          activeTab={activeTab}
-          onChange={(tabId) => setActiveTab(tabId)}
-          variant="contained"
-          size="md"
-        />
-      </div>
+      {/* Dashboard View Tabs Container (only shown when user has POS access) */}
+      {hasPosAccess && (
+        <div className="flex items-center max-w-full overflow-x-auto custom-scrollbar pb-0.5">
+          <Tabs<'finance' | 'pos'>
+            tabs={dashboardTabs}
+            activeTab={effectiveTab}
+            onChange={(tabId) => setActiveTab(tabId)}
+            variant="contained"
+            size="md"
+          />
+        </div>
+      )}
 
       {/* Tab 1: Finance & Accounts */}
-      {activeTab === 'finance' && (
+      {effectiveTab === 'finance' && (
         <div className="space-y-6 max-w-full">
           {/* Top Stats Row 1: Primary Headline Row per Implementation Plan §3A.3 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
@@ -250,9 +268,7 @@ export default function DashboardPage() {
       )}
 
       {/* Tab 2: Point of Sale (POS) */}
-      {activeTab === 'pos' && (
-        <PosDashboardView />
-      )}
+      {hasPosAccess && effectiveTab === 'pos' && <PosDashboardView />}
     </div>
   );
 }

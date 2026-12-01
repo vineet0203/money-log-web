@@ -5,14 +5,20 @@ import Link from "next/link";
 import PricingCards from "@/components/landing/PricingCards";
 
 const TABLE_DATA = [
-  { feature: "Dashboard & account tracking", free: true, pro: true, business: true },
-  { feature: "Transactions & bank integrations", free: "Up to 3", pro: true, business: true },
-  { feature: "Bills, subscriptions & notifications", free: false, pro: true, business: true },
-  { feature: "Budgeting & monthly planning", free: false, pro: true, business: true },
-  { feature: "Reports & downloads", free: "Basic", pro: true, business: true },
-  { feature: "Advanced insights & unlimited history", free: false, pro: true, business: true },
-  { feature: "Multiple users", free: false, pro: false, business: "Up to 5" },
-  { feature: "Priority support", free: false, pro: false, business: true },
+  { feature: "Personal Finance Dashboard", free: true, pro: true, business: true },
+  { feature: "Income & Expense Tracking", free: true, pro: true, business: true },
+  { feature: "Financial Reports & Exports", free: "Basic", pro: true, business: true },
+  { feature: "Receipt Uploads & Attachments", free: false, pro: true, business: true },
+  { feature: "Subscriptions & Recurring Schedules", free: false, pro: true, business: true },
+  { feature: "Bills & Payments Center + Calendar", free: false, pro: true, business: true },
+  { feature: "Biller & Vendor Manager + History", free: false, pro: true, business: true },
+  { feature: "Automated Reminders & Email Alerts", free: false, pro: true, business: true },
+  { feature: "POS Register & Thermal Receipts", free: false, pro: false, business: true },
+  { feature: "Products, Variants & Stock Inventory", free: false, pro: false, business: true },
+  { feature: "Returns, Refunds & Exchanges", free: false, pro: false, business: true },
+  { feature: "Suppliers, Purchase Orders, GRNs & Bills", free: false, pro: false, business: true },
+  { feature: "POS Sales & Profit Reports", free: false, pro: false, business: true },
+  { feature: "Priority Support", free: false, pro: false, business: true },
 ];
 
 export default function PricingPage() {

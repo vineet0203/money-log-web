@@ -18,11 +18,14 @@ import {
   Bell,
 } from 'lucide-react';
 import { SidebarUserProfile } from './SidebarUserProfile';
+import { useGetProfile } from '@/hooks/queries/user';
+import { hasPlanAccess, PlanId } from '@/config/plans';
 
 type MenuItem = {
   title: string;
   icon: React.ElementType;
   href?: string;
+  requiredPlan?: PlanId;
   items?: { title: string; href: string }[];
 };
 
@@ -43,6 +46,7 @@ const menuItems: MenuItem[] = [
   {
     title: "Subscriptions Management",
     icon: Repeat,
+    requiredPlan: 'personal-pro',
     items: [
       { title: "Subscriptions", href: "/subscriptions" },
       { title: "Renewal Reminders", href: "/subscriptions/reminders" },
@@ -52,15 +56,18 @@ const menuItems: MenuItem[] = [
     title: "Bills & Payments",
     icon: Receipt,
     href: "/bills",
+    requiredPlan: 'personal-pro',
   },
   {
     title: "Biller & Vendor Manager",
     icon: Building2,
     href: "/bills/vendors",
+    requiredPlan: 'personal-pro',
   },
   {
     title: "Point of Sale",
     icon: ShoppingCart,
+    requiredPlan: 'family-business',
     items: [
       { title: "Setup your POS System", href: "/pos/settings" },
       { title: "Products & Categories", href: "/pos/products" },
@@ -100,6 +107,7 @@ const getInitialOpenMenus = (pathname: string = '', currentOpen?: Record<string,
 export function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const { data: profile } = useGetProfile();
   const pathname = usePathname();
   const [prevPathname, setPrevPathname] = useState(pathname);
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>(() => getInitialOpenMenus(pathname));
@@ -221,7 +229,16 @@ export function Sidebar() {
 
         {/* Navigation */}
         <div className={`flex-1 overflow-y-auto custom-scrollbar space-y-0.5 ${isCollapsed ? 'pt-2 pb-4' : 'py-4'}`}>
-        {menuItems.map((item, index) => {
+        {menuItems
+          .filter((item) =>
+            hasPlanAccess(
+              profile?.subscription?.plan_id,
+              item.requiredPlan,
+              profile?.subscription?.status,
+              profile?.subscription?.current_period_end
+            )
+          )
+          .map((item, index, visibleItems) => {
           const Icon = item.icon;
           const isActive = isPathActive(item.href) || (item.items && item.items.some(subItem => isPathActive(subItem.href)));
           const isOpen = openMenus[item.title] ?? true;
@@ -229,7 +246,7 @@ export function Sidebar() {
           if (item.href) {
             // Single Link Item
             return (
-              <div key={index} className={`px-2.5 py-1.5 ${index !== menuItems.length - 1 ? 'border-b border-slate-800/50 mb-1' : ''}`}>
+              <div key={item.title} className={`px-2.5 py-1.5 ${index !== visibleItems.length - 1 ? 'border-b border-slate-800/50 mb-1' : ''}`}>
                 <div className="relative">
                   <Link 
                     href={item.href}
@@ -242,7 +259,7 @@ export function Sidebar() {
                     title={isCollapsed ? item.title : undefined}
                   >
                     <Icon size={18} className={`flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-300'}`} />
-                    {!isCollapsed && <span className="font-medium">{item.title}</span>}
+                    {!isCollapsed && <span className="font-medium flex-1 truncate">{item.title}</span>}
                   </Link>
                 </div>
               </div>
@@ -251,7 +268,7 @@ export function Sidebar() {
 
           // Expandable Item
           return (
-            <div key={index} className={`px-2.5 py-1.5 ${index !== menuItems.length - 1 ? 'border-b border-slate-800/50 mb-1' : ''}`}>
+            <div key={item.title} className={`px-2.5 py-1.5 ${index !== visibleItems.length - 1 ? 'border-b border-slate-800/50 mb-1' : ''}`}>
               <div className="relative">
                 <button
                   onClick={() => toggleMenu(item.title)}
@@ -265,7 +282,7 @@ export function Sidebar() {
                   <Icon size={18} className={`flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                   {!isCollapsed && (
                     <>
-                      <span className="flex-1 text-left font-medium">{item.title}</span>
+                      <span className="flex-1 text-left font-medium truncate">{item.title}</span>
                       <span className={`transition-transform duration-200 ${isActive ? 'text-white' : 'text-slate-500'}`}>
                         {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                       </span>
