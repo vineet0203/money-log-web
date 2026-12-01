@@ -221,7 +221,7 @@ export function SidebarUserProfile({ isCollapsed, isMobileOpen }: SidebarUserPro
         onClose={() => setIsLogoutModalOpen(false)}
         onSubmit={handleLogout}
         title="Log Out"
-        description="Are you sure you want to log out of Moneylog? You will need to verify your phone number to sign back in."
+        description="Are you sure you want to log out of moneylog? You will need to verify your phone number to sign back in."
         submitText="Yes, Log Out"
         cancelText="Cancel"
         isSubmitDisabled={logoutMutation.isPending}

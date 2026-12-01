@@ -13,3 +13,4 @@ export { default as TrustBanner } from "./TrustBanner";
 export { default as PrivacyAndIntegrations } from "./PrivacyAndIntegrations";
 export { default as Navbar } from "./Navbar";
 export { default as Footer } from "./Footer";
+export { default as RequestDemoButton } from "./RequestDemoButton";

@@ -1,7 +1,7 @@
 import PosReportsManager from '@/components/pos/reports/PosReportsManager';
 
 export const metadata = {
-  title: 'POS Reports | MoneyLog POS',
+  title: 'POS Reports | moneylog POS',
   description: 'Owner and manager insights for sales summary, product sales, margins, inventory valuation, cash registers, and purchases.',
 };
 

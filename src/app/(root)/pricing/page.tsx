@@ -91,7 +91,7 @@ export default function PricingPage() {
                 Ready to Take Control?
               </span>
               <span className="text-[14px] font-medium text-gray-600 hidden sm:inline">
-                Start managing your money with Moneylog today.
+                Start managing your money with moneylog today.
               </span>
             </div>
           </div>

@@ -581,7 +581,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
                 <span>Permanent Destruction Warning</span>
               </div>
               <p className="text-xs text-rose-800 leading-relaxed font-medium">
-                This action is irreversible. All of your personal and business data will be permanently wiped across Money Log:
+                This action is irreversible. All of your personal and business data will be permanently wiped across moneylog:
               </p>
               <ul className="text-xs text-rose-700 list-disc list-inside space-y-1 pt-1 font-medium">
                 <li>All income, expense, and transfer transactions</li>

@@ -172,7 +172,7 @@ export function PosReceipt({
 
           {/* Store Name & Tagline */}
           <h1 className="text-base sm:text-lg leading-tight font-bold tracking-wider text-[#001c38] uppercase">
-            {settings.storeName || 'MONEY LOG POS'}
+            {settings.storeName || 'moneylog POS'}
           </h1>
           {settings.storeTagline && (
             <p className="text-[10px] tracking-widest text-amber-600 uppercase font-semibold mt-0.5">

@@ -10,7 +10,7 @@ const CONTACT = {
   address: ["7920 Belt Line Road", "Suite 720", "Dallas, TX 75245"],
   emails: [
     { label: "support@moneylog.com", href: "mailto:support@moneylog.com" },
-    { label: "info@moneylog.com", href: "mailto:info@moneylog.com" },
+    { label: "support@moneylog.com", href: "mailto:support@moneylog.com" },
   ],
   phone: { label: "800 570 1492", href: "tel:+18005701492" },
 };
@@ -118,14 +118,14 @@ export default function Footer() {
             <Link href="/" className="group flex w-fit items-center gap-2">
               <Image
                 src="/logo/logo.png"
-                alt="MoneyLog Logo"
+                alt="moneylog Logo"
                 width={32}
                 height={32}
                 className="h-8 w-8 object-contain brightness-0 invert transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-6"
               />
               <Image
                 src="/logo/logo_text.png"
-                alt="MoneyLog Text"
+                alt="moneylog Text"
                 width={120}
                 height={32}
                 className="h-6 w-auto object-contain brightness-0 invert transition-transform duration-500 ease-out group-hover:translate-x-0.5"

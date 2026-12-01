@@ -98,7 +98,7 @@ export default function Navbar() {
               <span className="absolute inset-0 rounded-lg bg-brand-green/20 opacity-0 blur-md transition-opacity duration-500 group-hover:opacity-100" />
               <Image
                 src="/logo/logo.png"
-                alt="MoneyLog Logo"
+                alt="moneylog Logo"
                 width={32}
                 height={32}
                 className="relative h-8 w-8 rounded-lg object-contain transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-6"
@@ -106,7 +106,7 @@ export default function Navbar() {
             </span>
             <Image
               src="/logo/logo_text.png"
-              alt="MoneyLog Text"
+              alt="moneylog Text"
               width={120}
               height={32}
               className="hidden h-5 w-auto object-contain mix-blend-multiply transition-transform duration-500 ease-out group-hover:translate-x-0.5 min-[360px]:block sm:h-6"

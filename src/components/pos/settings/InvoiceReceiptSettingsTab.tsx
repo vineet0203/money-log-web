@@ -170,7 +170,7 @@ export function InvoiceReceiptSettingsTab() {
                     type="text"
                     value={formData.storeName}
                     onChange={e => handleChange('storeName', e.target.value)}
-                    placeholder="e.g. MONEY LOG POS & ROASTERY"
+                    placeholder="e.g. moneylog POS & ROASTERY"
                     className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 font-medium"
                     required
                   />
@@ -527,7 +527,7 @@ export function InvoiceReceiptSettingsTab() {
                     type="text"
                     value={formData.upiPayeeName}
                     onChange={e => handleChange('upiPayeeName', e.target.value)}
-                    placeholder="e.g. MoneyLog Retail Store"
+                    placeholder="e.g. moneylog Retail Store"
                     className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20"
                   />
                   <p className="text-[10px] text-slate-400">

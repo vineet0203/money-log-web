@@ -1,7 +1,7 @@
 import PosProductsManager from '@/components/pos/products/PosProductsManager';
 
 export const metadata = {
-  title: 'Products & Categories | MoneyLog POS',
+  title: 'Products & Categories | moneylog POS',
   description: 'Manage store catalog, products, categories, brands, variants, and pricing.',
 };
 

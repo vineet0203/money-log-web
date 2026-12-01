@@ -1,6 +1,7 @@
-import { ArrowRight, PlayCircle, ShieldCheck, Lock, BarChart2 } from "lucide-react";
+import { ArrowRight, ShieldCheck, Lock, BarChart2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import RequestDemoButton from "./RequestDemoButton";
 
 const TRUST_BADGES = [
   { icon: ShieldCheck, label: "Bank-Level Security" },
@@ -50,13 +51,7 @@ export default function Hero() {
               Start for Free
               <ArrowRight className="ml-2 h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
-            <button
-              type="button"
-              className="ml-press group inline-flex w-full items-center justify-center rounded-full border border-[#bfdbfe] bg-white px-6 py-3.5 text-base font-bold text-[#1e3a8a] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50 hover:shadow-[0_16px_30px_-18px_rgba(30,58,138,0.55)] sm:w-auto"
-            >
-              <PlayCircle className="mr-2 h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
-              View Demo
-            </button>
+            <RequestDemoButton size="lg" />
           </div>
 
           <ul className="mt-8 flex flex-wrap items-center gap-2 text-[11px] font-bold text-gray-700 sm:gap-3 sm:text-xs xl:mt-12">
@@ -79,7 +74,7 @@ export default function Hero() {
         >
           <Image
             src="/hero_image.png"
-            alt="MoneyLog dashboard shown on a laptop and the mobile app on a phone"
+            alt="moneylog dashboard shown on a laptop and the mobile app on a phone"
             width={1247}
             height={784}
             sizes="(min-width: 1536px) 800px, (min-width: 1280px) 58vw, 100vw"
