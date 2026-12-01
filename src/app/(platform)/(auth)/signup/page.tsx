@@ -135,7 +135,7 @@ export default function SignupPage() {
           <Link href="/" className="inline-flex items-center gap-3 mb-3">
             <Image
               src="/logo/logo.png"
-              alt="Moneylog Logo"
+              alt="moneylog Logo"
               width={48}
               height={48}
               className="brightness-0 invert object-contain"
@@ -143,7 +143,7 @@ export default function SignupPage() {
             />
             <Image
               src="/logo/logo_text.png"
-              alt="Moneylog"
+              alt="moneylog"
               width={140}
               height={36}
               className="brightness-0 invert object-contain"
@@ -161,7 +161,7 @@ export default function SignupPage() {
             <Link href="/" className="inline-flex items-center gap-4 mb-10 w-fit">
               <Image
                 src="/logo/logo.png"
-                alt="Moneylog Logo"
+                alt="moneylog Logo"
                 width={64}
                 height={64}
                 className="brightness-0 invert object-contain"
@@ -169,7 +169,7 @@ export default function SignupPage() {
               />
               <Image
                 src="/logo/logo_text.png"
-                alt="Moneylog"
+                alt="moneylog"
                 width={180}
                 height={45}
                 className="brightness-0 invert object-contain"
@@ -202,7 +202,7 @@ export default function SignupPage() {
               <div className="mb-6">
                 <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Create an Account</h2>
                 <p className="text-sm text-gray-500 mt-1">
-                  Start your journey with Money Log today
+                  Start your journey with moneylog today
                 </p>
               </div>
 

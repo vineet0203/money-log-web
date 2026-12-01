@@ -70,7 +70,7 @@ export default function ForgotPasswordPage() {
           <Link href="/" className="inline-flex items-center gap-3 mb-3">
             <Image
               src="/logo/logo.png"
-              alt="Moneylog Logo"
+              alt="moneylog Logo"
               width={48}
               height={48}
               className="brightness-0 invert object-contain"
@@ -78,7 +78,7 @@ export default function ForgotPasswordPage() {
             />
             <Image
               src="/logo/logo_text.png"
-              alt="Moneylog"
+              alt="moneylog"
               width={140}
               height={36}
               className="brightness-0 invert object-contain"
@@ -96,7 +96,7 @@ export default function ForgotPasswordPage() {
             <Link href="/" className="inline-flex items-center gap-4 mb-10 w-fit">
               <Image
                 src="/logo/logo.png"
-                alt="Moneylog Logo"
+                alt="moneylog Logo"
                 width={64}
                 height={64}
                 className="brightness-0 invert object-contain"
@@ -104,7 +104,7 @@ export default function ForgotPasswordPage() {
               />
               <Image
                 src="/logo/logo_text.png"
-                alt="Moneylog"
+                alt="moneylog"
                 width={180}
                 height={45}
                 className="brightness-0 invert object-contain"

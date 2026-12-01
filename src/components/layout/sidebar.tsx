@@ -136,8 +136,8 @@ export function Sidebar() {
       {/* Mobile Top Header (Visible only on mobile) */}
       <div className="md:hidden flex items-center justify-between p-4 px-6 bg-[#0F172A] text-white flex-shrink-0 z-30">
         <div className="flex items-center gap-2">
-          <Image src="/logo/logo.png" alt="Moneylog Logo" width={32} height={32} className="object-contain flex-shrink-0" />
-          <Image src="/logo/logo_text.png" alt="Moneylog" width={110} height={28} className="object-contain" />
+          <Image src="/logo/logo.png" alt="moneylog Logo" width={32} height={32} className="object-contain flex-shrink-0" />
+          <Image src="/logo/logo_text.png" alt="moneylog" width={110} height={28} className="object-contain" />
         </div>
         <div className="flex items-center gap-3">
           {/* Mobile Notification Button */}
@@ -172,7 +172,7 @@ export function Sidebar() {
           <div className={`flex items-center gap-2 overflow-hidden ${isCollapsed ? 'md:justify-center md:w-full' : ''}`}>
             <Image 
               src="/logo/logo.png" 
-              alt="Moneylog Logo" 
+              alt="moneylog Logo" 
               width={32} 
               height={32} 
               className="object-contain flex-shrink-0"
@@ -180,7 +180,7 @@ export function Sidebar() {
             {(!isCollapsed || isMobileOpen) && (
               <Image 
                 src="/logo/logo_text.png" 
-                alt="Moneylog" 
+                alt="moneylog" 
                 width={110} 
                 height={28} 
                 className="object-contain"

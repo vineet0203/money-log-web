@@ -72,7 +72,7 @@ export const DEFAULT_TAX_RATES: PosTaxRate[] = [
 ];
 
 export const DEFAULT_RECEIPT_SETTINGS: PosReceiptSettings = {
-  storeName: 'MONEY LOG POS',
+  storeName: 'moneylog POS',
   storeTagline: 'Retail & Specialty Store',
   storeLogoUrl: '',
   storeLogoInitial: 'M',
@@ -92,7 +92,7 @@ export const DEFAULT_RECEIPT_SETTINGS: PosReceiptSettings = {
   ],
   isTaxInclusive: false,
   upiId: 'moneylogpos@okaxis',
-  upiPayeeName: 'MoneyLog Retail Store',
+  upiPayeeName: 'moneylog Retail Store',
   upiQrType: 'custom',
   upiQrImageUrl: '',
   receiptHeaderNote: 'Quality & Freshness Guaranteed',

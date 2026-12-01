@@ -79,7 +79,7 @@ export default function Hero() {
         >
           <Image
             src="/hero_image.png"
-            alt="MoneyLog dashboard shown on a laptop and the mobile app on a phone"
+            alt="moneylog dashboard shown on a laptop and the mobile app on a phone"
             width={1247}
             height={784}
             sizes="(min-width: 1536px) 800px, (min-width: 1280px) 58vw, 100vw"
