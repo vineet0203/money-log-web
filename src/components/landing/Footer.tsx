@@ -99,6 +99,27 @@ const LINK_COLUMNS: { title: string; links: string[] }[] = [
   },
 ];
 
+const FOOTER_ROUTES: Record<string, string> = {
+  "About moneylog": "/about",
+  Careers: "/careers",
+  Contact: "/contact",
+  Leadership: "/leadership",
+  Security: "/security",
+  "Privacy Center": "/privacy-center",
+  Accessibility: "/accessibility",
+  "Help Center": "/help-center",
+  "Getting Started": "/getting-started",
+  "Video Guides": "/video-guides",
+  "Budget Templates": "/budget-templates",
+  Calculators: "/calculators",
+  "Data Processing": "/data-processing",
+  "Security Policy": "/security-policy",
+  Compliance: "/compliance",
+  Licenses: "/licenses",
+  Disclosures: "/disclosures",
+  "Do Not Sell or Share My Information": "/do-not-sell-or-share",
+};
+
 const SOCIALS = [
   { label: "Facebook", short: "f" },
   { label: "LinkedIn", short: "in" },
@@ -210,7 +231,7 @@ export default function Footer() {
                 {column.links.map((label) => (
                   <Link
                     key={label}
-                    href="#"
+                    href={FOOTER_ROUTES[label] || "#"}
                     className="ml-link-slide text-xs text-white/50 transition-colors hover:text-white"
                   >
                     {label}

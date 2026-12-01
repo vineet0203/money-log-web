@@ -1,4 +1,5 @@
 import { Cookie } from "lucide-react";
+import { BrandLink } from "@/components/ui/BrandLink";
 
 export const metadata = {
   title: "Cookies Policy | moneylog.com",
@@ -38,7 +39,7 @@ export default function CookiesPolicyPage() {
               </li>
               <li><strong className="font-semibold text-slate-900">Cookies</strong>{" "}means small files that are placed on Your computer, mobile device or any other device by a website, containing details of your browsing history on that website among its many uses.
               </li>
-              <li><strong className="font-semibold text-slate-900">Website</strong>{" "}refers to moneylog, accessible from <a className="font-medium break-words text-brand-green underline decoration-1 underline-offset-2 transition-colors hover:text-brand-green-dark" href="https://moneylog.com/" target="_blank" rel="external nofollow noopener noreferrer">https://moneylog.com/</a>.
+              <li><strong className="font-semibold text-slate-900">Website</strong>{" "}refers to <BrandLink />, accessible from <a className="font-medium break-words text-brand-green underline decoration-1 underline-offset-2 transition-colors hover:text-brand-green-dark" href="https://moneylog.com/" target="_blank" rel="external nofollow noopener noreferrer">https://moneylog.com/</a>.
               </li>
               <li><strong className="font-semibold text-slate-900">You</strong>{" "}means the individual accessing or using the Website, or a company, or any legal entity on behalf of which such individual is accessing or using the Website, as applicable.
               </li>

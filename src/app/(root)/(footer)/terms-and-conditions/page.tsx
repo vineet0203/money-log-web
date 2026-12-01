@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import { BrandLink } from "@/components/ui/BrandLink";
 
 export const metadata = {
   title: "Terms and Conditions | moneylog.com",
@@ -46,7 +47,7 @@ export default function TermsAndConditionsPage() {
               </li>
               <li><strong className="font-semibold text-slate-900">Third-Party Social Media Service</strong>{" "}means any services or content (including data, information, products or services) provided by a third party that is displayed, included, made available, or linked to through the Service.
               </li>
-              <li><strong className="font-semibold text-slate-900">Website</strong>{" "}refers to moneylog.com, accessible from <a className="font-medium text-brand-green underline decoration-1 underline-offset-2 transition-colors hover:text-brand-green-dark" href="https://moneylog.com/" target="_blank" rel="external nofollow noopener noreferrer">https://moneylog.com/</a>
+              <li><strong className="font-semibold text-slate-900">Website</strong>{" "}refers to <BrandLink>moneylog.com</BrandLink>, accessible from <a className="font-medium text-brand-green underline decoration-1 underline-offset-2 transition-colors hover:text-brand-green-dark" href="https://moneylog.com/" target="_blank" rel="external nofollow noopener noreferrer">https://moneylog.com/</a>
               </li>
               <li><strong className="font-semibold text-slate-900">You</strong>{" "}means the individual accessing or using the Service, or the company, or other legal entity on behalf of which such individual is accessing or using the Service, as applicable.
               </li>
