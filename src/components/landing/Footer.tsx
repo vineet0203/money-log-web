@@ -10,7 +10,7 @@ const CONTACT = {
   address: ["7920 Belt Line Road", "Suite 720", "Dallas, TX 75245"],
   emails: [
     { label: "support@moneylog.com", href: "mailto:support@moneylog.com" },
-    { label: "info@moneylog.com", href: "mailto:info@moneylog.com" },
+    { label: "support@moneylog.com", href: "mailto:support@moneylog.com" },
   ],
   phone: { label: "800 570 1492", href: "tel:+18005701492" },
 };

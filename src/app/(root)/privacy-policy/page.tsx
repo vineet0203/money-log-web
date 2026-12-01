@@ -201,7 +201,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="mt-10 mb-4 border-b border-slate-200 pb-2.5 text-xl font-bold tracking-tight text-blue-950 sm:text-[1.375rem]">Contact Us</h2>
             <p className="mb-4 text-[15px] leading-7 text-slate-600 sm:text-base">If You have any questions about this Privacy Policy, You can contact Us:</p>
             <ul className="mb-5 list-disc space-y-2.5 pl-5 text-[15px] leading-7 text-slate-600 marker:text-slate-400 sm:text-base">
-              <li>By email: <a className="font-medium text-brand-green underline decoration-1 underline-offset-2 transition-colors hover:text-brand-green-dark" href="mailto:info@moneylog.com">info@moneylog.com</a></li>
+              <li>By email: <a className="font-medium text-brand-green underline decoration-1 underline-offset-2 transition-colors hover:text-brand-green-dark" href="mailto:support@moneylog.com">support@moneylog.com</a></li>
             </ul>
           </div>
         </div>

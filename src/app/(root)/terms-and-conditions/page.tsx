@@ -96,7 +96,7 @@ export default function TermsAndConditionsPage() {
             <h2 className="mt-10 mb-4 border-b border-slate-200 pb-2.5 text-xl font-bold tracking-tight text-blue-950 sm:text-[1.375rem]">Contact Us</h2>
             <p className="mb-4 text-[15px] leading-7 text-slate-600 sm:text-base">If you have any questions about these Terms and Conditions, You can contact us:</p>
             <ul className="mb-5 list-disc space-y-2.5 pl-5 text-[15px] leading-7 text-slate-600 marker:text-slate-400 sm:text-base">
-              <li>By email: info@moneylog.com
+              <li>By email: support@moneylog.com
               </li>
             </ul>
           </div>

@@ -82,7 +82,7 @@ export default function CookiesPolicyPage() {
             <h3 className="mt-8 mb-3 text-[17px] font-bold text-blue-950 sm:text-lg">Contact Us</h3>
             <p className="mb-4 text-[15px] leading-7 text-slate-600 sm:text-base">If you have any questions about this Cookies Policy, You can contact us:</p>
             <ul className="mb-5 list-disc space-y-2.5 pl-5 text-[15px] leading-7 text-slate-600 marker:text-slate-400 sm:text-base">
-              <li>By email: info@moneylog.com
+              <li>By email: support@moneylog.com
               </li>
             </ul>
           </div>

@@ -6,13 +6,15 @@ interface DatePickerProps {
   value?: string; // YYYY-MM-DD
   onChange?: (date: string) => void;
   placeholder?: string;
+  min?: string;
+  max?: string;
   required?: boolean;
   disabled?: boolean;
   error?: string;
   className?: string;
 }
 
-export function DatePicker({ label, value, onChange, placeholder, required, disabled = false, error, className = '' }: DatePickerProps) {
+export function DatePicker({ label, value, onChange, placeholder, min, max, required, disabled = false, error, className = '' }: DatePickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleIconClick = () => {
@@ -50,6 +52,8 @@ export function DatePicker({ label, value, onChange, placeholder, required, disa
           ref={inputRef}
           type="date" 
           value={value || ''}
+          min={min}
+          max={max}
           onChange={(e) => onChange?.(e.target.value)}
           onClick={disabled ? undefined : handleIconClick}
           disabled={disabled}
