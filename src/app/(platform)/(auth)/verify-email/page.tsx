@@ -6,13 +6,23 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Star, MailCheck, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BillingInterval, PlanId } from '@/config/plans';
 import { useVerifyEmailOtp, useResendEmailOtp } from '@/hooks/queries/auth';
+import { useSelectFreePlan } from '@/hooks/queries/billing';
 import { verifyOtpSchema } from '@/validations/auth';
 
 function VerifyEmailForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const emailParam = searchParams.get('email') || '';
+  const rawPlan = searchParams.get('plan');
+  const rawInterval = searchParams.get('interval');
+  const selectedPlan: PlanId | null =
+    rawPlan === 'free' || rawPlan === 'personal-pro' || rawPlan === 'family-business'
+      ? rawPlan
+      : null;
+  const selectedInterval: BillingInterval =
+    rawInterval === 'yearly' ? 'yearly' : 'monthly';
 
   const [email] = useState(emailParam);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
@@ -25,6 +35,7 @@ function VerifyEmailForm() {
 
   const verifyOtpMutation = useVerifyEmailOtp();
   const resendOtpMutation = useResendEmailOtp();
+  const selectFreeMutation = useSelectFreePlan();
 
   // Cooldown countdown
   useEffect(() => {
@@ -103,10 +114,17 @@ function VerifyEmailForm() {
     verifyOtpMutation.mutate(
       { email, otp: fullOtp },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
           setIsSuccess(true);
+          let nextPath = '/select-plan';
+          if (selectedPlan === 'personal-pro' || selectedPlan === 'family-business') {
+            nextPath = `/checkout?plan=${selectedPlan}&interval=${selectedInterval}&paymentType=subscription&returnPath=/select-plan`;
+          } else if (selectedPlan === 'free') {
+            await selectFreeMutation.mutateAsync().catch(() => {});
+            nextPath = '/dashboard';
+          }
           setTimeout(() => {
-            window.location.href = '/select-plan';
+            window.location.href = nextPath;
           }, 800);
         },
         onError: (err: any) => {

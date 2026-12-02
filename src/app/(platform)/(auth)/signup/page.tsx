@@ -1,20 +1,31 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Star, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BillingInterval, PlanId } from '@/config/plans';
 import { useSignup } from '@/hooks/queries/auth';
 import { signupSchema } from '@/validations/auth';
 import { useSnackbar } from 'notistack';
 import 'react-phone-number-input/style.css';
 import PhoneInput from 'react-phone-number-input';
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawPlan = searchParams.get('plan');
+  const rawInterval = searchParams.get('interval');
+  const selectedPlan: PlanId | null =
+    rawPlan === 'free' || rawPlan === 'personal-pro' || rawPlan === 'family-business'
+      ? rawPlan
+      : null;
+  const selectedInterval: BillingInterval =
+    rawInterval === 'yearly' ? 'yearly' : 'monthly';
+
   const { enqueueSnackbar } = useSnackbar();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -65,7 +76,12 @@ export default function SignupPage() {
       {
         onSuccess: (data: any) => {
           const targetEmail = data?.email || validData.email;
-          router.push(`/verify-email?email=${encodeURIComponent(targetEmail)}`);
+          const params = new URLSearchParams({ email: targetEmail });
+          if (selectedPlan) {
+            params.set('plan', selectedPlan);
+            params.set('interval', selectedInterval);
+          }
+          router.push(`/verify-email?${params.toString()}`);
         },
         onError: (err: any) => {
           const data = err.response?.data;
@@ -375,5 +391,19 @@ export default function SignupPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen w-full flex items-center justify-center bg-[#159A1D] text-white font-medium">
+          Loading...
+        </div>
+      }
+    >
+      <SignupForm />
+    </Suspense>
   );
 }

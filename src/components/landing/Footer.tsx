@@ -56,10 +56,6 @@ const LINK_COLUMNS: { title: string; links: string[] }[] = [
       "Estimates",
       "Clients",
       "Vendors",
-      "Accounts Receivable",
-      "Accounts Payable",
-      "Expense Reimbursement",
-      "Financial Statements",
     ],
   },
   {
@@ -118,6 +114,21 @@ const FOOTER_ROUTES: Record<string, string> = {
   Licenses: "/licenses",
   Disclosures: "/disclosures",
   "Do Not Sell or Share My Information": "/do-not-sell-or-share",
+  "Recurring Billing": "/recurring-billing",
+  Estimates: "/estimates",
+  Clients: "/clients",
+  Vendors: "/vendors",
+  "Income/Expense": "/income-expense",
+  "College Savings": "/college-savings",
+  "Family Sharing": "/family-sharing",
+  Dashboard: "/dashboard-overview",
+  Transactions: "/transactions-overview",
+  "Bills & Payments": "/bills-payments",
+  Invoicing: "/invoicing",
+  "Savings Goals": "/savings-goals",
+  "Credit & Debt": "/credit-debt",
+  Reports: "/reports",
+  "Mobile Apps": "/mobile-apps",
 };
 
 const SOCIALS = [
