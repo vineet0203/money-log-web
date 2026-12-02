@@ -165,7 +165,7 @@ export default function PricingCards({
                 </button>
               ) : (
                 <Link
-                  href="/login"
+                  href={`/signup?plan=${plan.id}&interval=${interval}`}
                   className={`ml-press mt-7 flex w-full items-center justify-center rounded-full px-6 py-3.5 text-[15px] font-bold transition-all duration-300 sm:mt-8 ${
                     plan.popular
                       ? "ml-shine bg-brand-green text-white shadow-md shadow-brand-green/20 hover:bg-brand-green-dark"

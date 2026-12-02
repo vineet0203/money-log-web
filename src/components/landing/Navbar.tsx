@@ -148,7 +148,7 @@ export default function Navbar() {
           {/* Actions */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link
-              href="/login"
+              href="/signup"
               className="ml-shine ml-press group flex items-center justify-center gap-1.5 rounded-full bg-brand-green px-3 py-2 text-[13px] font-semibold whitespace-nowrap text-white shadow-[0_8px_20px_-10px_rgba(26,143,76,0.9)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-green-dark hover:shadow-[0_14px_28px_-12px_rgba(26,143,76,1)] sm:px-4 sm:text-sm"
             >
               Get Started Free

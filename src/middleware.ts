@@ -60,6 +60,7 @@ export function middleware(request: NextRequest) {
     '/notifications',
     '/profile',
     '/billing',
+    '/checkout',
     '/settings',
     '/account',
     '/pos'

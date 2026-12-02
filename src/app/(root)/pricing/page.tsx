@@ -103,7 +103,7 @@ export default function PricingPage() {
           </div>
 
           <Link
-            href="/login"
+            href="/signup"
             className="group flex items-center justify-center px-8 py-3.5 text-sm font-bold text-white bg-brand-green hover:bg-brand-green-dark rounded-full transition-all duration-200 shadow-md shadow-brand-green/20 w-full md:w-auto shrink-0"
           >
             Get Started Free

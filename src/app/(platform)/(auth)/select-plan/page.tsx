@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -65,10 +65,21 @@ function SelectPlanContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
+  const hasShownCanceledRef = useRef(false);
+
   useEffect(() => {
-    if (canceled) {
+    if (!canceled) {
+      hasShownCanceledRef.current = false;
+      return;
+    }
+    if (!hasShownCanceledRef.current) {
+      hasShownCanceledRef.current = true;
       enqueueSnackbar('Checkout was canceled. You can choose a plan anytime.', { variant: 'info' });
     }
+    const timer = window.setTimeout(() => {
+      window.history.replaceState(null, '', window.location.pathname);
+    }, 15000);
+    return () => window.clearTimeout(timer);
   }, [canceled, enqueueSnackbar]);
 
   const handleSelectPlan = async (planId: PlanId, interval: BillingInterval) => {
@@ -99,17 +110,11 @@ function SelectPlanContent() {
         return;
       }
 
-      const res = await checkoutMutation.mutateAsync({
-        planId,
-        billingInterval: interval,
-        paymentType: currentPlanId && currentPlanId !== 'free' ? 'recharge' : 'subscription',
-        successUrl: `${origin}/select-plan?session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${origin}/select-plan?canceled=1`,
-      });
-
-      if (res.url) {
-        window.location.href = res.url;
-      }
+      const paymentType =
+        currentPlanId && currentPlanId !== 'free' ? 'recharge' : 'subscription';
+      router.push(
+        `/checkout?plan=${planId}&interval=${interval}&paymentType=${paymentType}&returnPath=/select-plan`
+      );
     } catch (err: any) {
       enqueueSnackbar(err?.response?.data?.error || 'Unable to process plan selection.', {
         variant: 'error',
@@ -146,8 +151,8 @@ function SelectPlanContent() {
         {/* Header */}
         <div className="flex flex-col items-center text-center space-y-3">
           <Link href="/" className="inline-flex items-center gap-2.5 mb-2">
-            <Image src="/logo/logo.png" alt="MoneyLog" width={36} height={36} className="object-contain" />
-            <Image src="/logo/logo_text.png" alt="MoneyLog" width={120} height={30} className="object-contain" />
+            <Image src="/logo/logo.png" alt="moneylog" width={36} height={36} className="object-contain" />
+            <Image src="/logo/logo_text.png" alt="moneylog" width={120} height={30} className="object-contain" />
           </Link>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#159A1D] border border-emerald-200/70 text-xs font-semibold">
             <Sparkles size={13} />

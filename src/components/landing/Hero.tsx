@@ -45,7 +45,7 @@ export default function Hero() {
 
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4 xl:mt-10">
             <Link
-              href="/login"
+              href="/signup"
               className="ml-shine ml-press group inline-flex w-full items-center justify-center rounded-full bg-brand-green px-6 py-3.5 text-base font-bold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-green-dark hover:shadow-[0_16px_30px_-16px_rgba(26,143,76,0.95)] sm:w-auto"
             >
               Start for Free

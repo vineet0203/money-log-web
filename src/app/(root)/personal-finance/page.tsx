@@ -153,7 +153,7 @@ export default function PersonalFinancePage() {
 
               <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-5 lg:mt-10">
                 <Link
-                  href="/login"
+                  href="/signup"
                   className="ml-shine ml-press group inline-flex w-full items-center justify-center rounded-full bg-brand-green px-7 py-3.5 text-base font-bold text-white shadow-md shadow-brand-green/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-green-dark hover:shadow-[0_16px_30px_-16px_rgba(26,143,76,0.95)] sm:w-auto"
                 >
                   Get Started Free
@@ -306,7 +306,7 @@ export default function PersonalFinancePage() {
 
                 <div className="flex w-full flex-col items-center gap-3 lg:w-auto lg:shrink-0 lg:items-end">
                   <Link
-                    href="/login"
+                    href="/signup"
                     className="ml-shine ml-press group inline-flex w-full items-center justify-center rounded-full bg-brand-green px-7 py-3.5 text-sm font-bold whitespace-nowrap text-white shadow-lg shadow-brand-green/25 transition-all duration-300 hover:-translate-y-1 hover:bg-brand-green-dark sm:w-auto sm:px-8 sm:py-4 sm:text-base"
                   >
                     Get Started Free

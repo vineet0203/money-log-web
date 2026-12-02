@@ -40,7 +40,7 @@ export default function HowItWorksPage() {
 
               <div className="mt-8 flex flex-wrap items-center gap-4 lg:mt-10">
                 <Link
-                  href="/login"
+                  href="/signup"
                   className="ml-shine ml-press group inline-flex items-center justify-center rounded-full bg-brand-green px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-brand-green/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-green-dark sm:text-base"
                 >
                   Get Started Free

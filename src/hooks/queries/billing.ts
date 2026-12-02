@@ -85,11 +85,14 @@ export const useCreateCheckoutSession = () => {
       planId: Exclude<PlanId, 'free'>;
       billingInterval: BillingInterval;
       paymentType?: 'subscription' | 'upgrade' | 'recharge';
+      returnPath?: string;
+      uiMode?: 'hosted' | 'embedded';
+      returnUrl?: string;
       successUrl?: string;
       cancelUrl?: string;
     }) => {
       const { data } = await api.post('/billing/checkout', payload);
-      return data as { sessionId: string; url: string };
+      return data as { sessionId: string; url?: string; clientSecret?: string };
     },
   });
 };

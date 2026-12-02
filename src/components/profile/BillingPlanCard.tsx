@@ -123,16 +123,11 @@ export function BillingPlanCard() {
         return;
       }
 
-      const res = await checkoutMutation.mutateAsync({
-        planId,
-        billingInterval: interval,
-        paymentType: currentPlanId === 'free' ? 'upgrade' : 'recharge',
-        successUrl: `${origin}/profile?session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${origin}/profile`,
-      });
-      if (res.url) {
-        window.location.href = res.url;
-      }
+      const paymentType = currentPlanId === 'free' ? 'upgrade' : 'recharge';
+      setIsUpgradeModalOpen(false);
+      router.push(
+        `/checkout?plan=${planId}&interval=${interval}&paymentType=${paymentType}&returnPath=/billing`
+      );
     } catch (err: any) {
       enqueueSnackbar(err?.response?.data?.error || 'Failed to update plan.', { variant: 'error' });
       setLoadingPlan(null);

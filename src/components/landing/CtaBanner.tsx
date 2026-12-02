@@ -45,7 +45,7 @@ export default function CtaBanner() {
 
               <div className="mt-1 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row sm:gap-4">
                 <Link
-                  href="/login"
+                  href="/signup"
                   className="ml-shine ml-press group/btn inline-flex w-full items-center justify-center rounded-full bg-brand-green px-6 py-3.5 text-sm font-bold whitespace-nowrap text-white shadow-[0_14px_30px_-12px_rgba(26,143,76,0.85)] transition-all duration-300 hover:-translate-y-1 hover:bg-brand-green-dark hover:shadow-[0_20px_38px_-14px_rgba(26,143,76,0.95)] sm:w-auto sm:px-7 sm:py-4"
                 >
                   Create Your Free Account

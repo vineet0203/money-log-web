@@ -210,7 +210,7 @@ export default function ResourcesPage() {
               </div>
 
               <Link
-                href="/login"
+                href="/signup"
                 className="ml-shine ml-press group inline-flex w-full shrink-0 items-center justify-center rounded-full bg-brand-green px-8 py-3.5 text-sm font-bold whitespace-nowrap text-white shadow-md shadow-brand-green/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-green-dark sm:w-auto sm:text-base sm:py-4"
               >
                 Get Started Free
