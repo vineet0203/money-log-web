@@ -47,7 +47,6 @@ export default function AddTransactionForm({
   const isEdit = Boolean(transaction?.id);
   const isSubscriptionLinked = Boolean(transaction?.subscription_id);
 
-  const { data: categories = [] } = useGetCategories();
   const createTxMutation = useCreateTransaction();
   const updateTxMutation = useUpdateTransaction();
 
@@ -76,6 +75,8 @@ export default function AddTransactionForm({
     handleSubmit,
     control,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
@@ -88,6 +89,20 @@ export default function AddTransactionForm({
       notes: transaction?.description || transaction?.notes || '',
     },
   });
+
+  const selectedType = watch('type');
+  const selectedCategory = watch('category');
+  const { data: categories = [] } = useGetCategories(selectedType);
+
+  useEffect(() => {
+    if (
+      selectedCategory &&
+      categories.length > 0 &&
+      !categories.some((c) => c.id.toString() === selectedCategory)
+    ) {
+      setValue('category', '');
+    }
+  }, [selectedType, categories, selectedCategory, setValue]);
 
   // Re-sync form default values if the transaction prop changes
   useEffect(() => {

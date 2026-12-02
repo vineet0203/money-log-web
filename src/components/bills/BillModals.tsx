@@ -269,7 +269,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState('');
 
-  const { data: categories = [], isLoading: isCategoriesLoading } = useGetCategories();
+  const { data: categories = [], isLoading: isCategoriesLoading } = useGetCategories('expense');
   const createBillerMutation = useCreateBiller();
   const updateBillerMutation = useUpdateBiller();
   const isSaving = createBillerMutation.isPending || updateBillerMutation.isPending;

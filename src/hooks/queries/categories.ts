@@ -1,20 +1,25 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/axios';
 
+export type CategoryType = 'expense' | 'income';
+
 export interface Category {
   id: number;
   name: string;
+  type: CategoryType;
   icon_name: string;
   color: string;
   budget_limit: string | null;
   spent_this_month: string;
 }
 
-export const useGetCategories = () => {
+export const useGetCategories = (type?: CategoryType) => {
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: ['categories', type || 'all'],
     queryFn: async () => {
-      const { data } = await api.get<Category[]>('/categories');
+      const { data } = await api.get<Category[]>('/categories', {
+        params: type ? { type } : undefined,
+      });
       return data;
     },
   });

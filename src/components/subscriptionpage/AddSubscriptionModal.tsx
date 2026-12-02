@@ -59,11 +59,21 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
 
   const [errorMsg, setErrorMsg] = useState('');
 
-  const { data: categories = [] } = useGetCategories();
+  const { data: categories = [] } = useGetCategories(type);
   const { mutateAsync: addSubscription, isPending: isAdding } = useAddSubscription();
   const { mutateAsync: updateSubscription, isPending: isUpdating } = useUpdateSubscription();
 
   const isPending = isAdding || isUpdating;
+
+  useEffect(() => {
+    if (
+      categoryId &&
+      categories.length > 0 &&
+      !categories.some((c) => String(c.id) === String(categoryId))
+    ) {
+      setCategoryId('');
+    }
+  }, [type, categories, categoryId]);
 
   useEffect(() => {
     if (subscription && isOpen) {

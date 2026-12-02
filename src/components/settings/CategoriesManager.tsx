@@ -12,8 +12,10 @@ import {
   useCreateCategory,
   useUpdateCategory,
   useDeleteCategory,
-  Category
+  Category,
+  CategoryType,
 } from '@/hooks/queries/categories';
+import { Tabs, TabItem } from '@/components/ui/Tabs';
 
 export default function CategoriesManager() {
   const { setHeaderData } = useAppData();
@@ -22,16 +24,27 @@ export default function CategoriesManager() {
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
 
+  const [typeFilter, setTypeFilter] = useState<'all' | CategoryType>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    type: CategoryType;
+    color: string;
+    budget_limit: string;
+  }>({
     name: '',
+    type: 'expense',
     color: '#159A1D',
     budget_limit: ''
   });
 
   const sortedCategories = React.useMemo(() => {
-    return [...categories].sort((a, b) => {
+    const filtered =
+      typeFilter === 'all'
+        ? categories
+        : categories.filter((c) => (c.type || 'expense') === typeFilter);
+    return [...filtered].sort((a, b) => {
       const spentA = parseFloat(a.spent_this_month || '0');
       const spentB = parseFloat(b.spent_this_month || '0');
       if (spentB !== spentA) return spentB - spentA;
@@ -40,7 +53,21 @@ export default function CategoriesManager() {
       if (budgetB !== budgetA) return budgetB - budgetA;
       return (a.name || '').localeCompare(b.name || '');
     });
-  }, [categories]);
+  }, [categories, typeFilter]);
+
+  const filterTabs: TabItem<'all' | CategoryType>[] = [
+    { id: 'all', label: 'All', count: categories.length },
+    {
+      id: 'expense',
+      label: 'Expense',
+      count: categories.filter((c) => (c.type || 'expense') === 'expense').length,
+    },
+    {
+      id: 'income',
+      label: 'Income',
+      count: categories.filter((c) => c.type === 'income').length,
+    },
+  ];
 
   useEffect(() => {
     setHeaderData("Categories Management", "Manage your transaction categories and budgets.", false);
@@ -51,6 +78,7 @@ export default function CategoriesManager() {
       setEditingCategory(category);
       setFormData({
         name: category.name,
+        type: category.type || 'expense',
         color: category.color || '#159A1D',
         budget_limit: category.budget_limit || ''
       });
@@ -58,6 +86,7 @@ export default function CategoriesManager() {
       setEditingCategory(null);
       setFormData({
         name: '',
+        type: typeFilter === 'income' ? 'income' : 'expense',
         color: '#159A1D',
         budget_limit: ''
       });
@@ -75,6 +104,7 @@ export default function CategoriesManager() {
 
     const payload = {
       name: formData.name,
+      type: formData.type,
       color: formData.color,
       budget_limit: formData.budget_limit ? formData.budget_limit : null
     };
@@ -113,6 +143,24 @@ export default function CategoriesManager() {
           <span className="font-semibold text-slate-900">{row.name}</span>
         </div>
       )
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      render: (row) => {
+        const isIncome = row.type === 'income';
+        return (
+          <span
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+              isIncome
+                ? 'bg-emerald-50 text-[#159A1D] border-emerald-200'
+                : 'bg-rose-50 text-rose-600 border-rose-200'
+            }`}
+          >
+            {isIncome ? 'Income' : 'Expense'}
+          </span>
+        );
+      }
     },
     {
       key: 'budget_limit',
@@ -168,7 +216,7 @@ export default function CategoriesManager() {
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800">Categories & Budgets</h2>
-            <p className="text-xs text-slate-400 mt-0.5">Manage spending categories, color tags, and monthly budget limits</p>
+            <p className="text-xs text-slate-400 mt-0.5">Manage spending & income categories, color tags, and monthly budget limits</p>
           </div>
           <Button 
             size="sm" 
@@ -178,6 +226,17 @@ export default function CategoriesManager() {
             <Plus size={16} className="mr-1.5" />
             <span>Add Category</span>
           </Button>
+        </div>
+
+        {/* Filter Tabs */}
+        <div className="px-4 sm:px-5 pt-2 border-b border-slate-100">
+          <Tabs<'all' | CategoryType>
+            tabs={filterTabs}
+            activeTab={typeFilter}
+            onChange={setTypeFilter}
+            variant="underline"
+            size="sm"
+          />
         </div>
 
         {/* DataTable */}
@@ -199,6 +258,48 @@ export default function CategoriesManager() {
         isSubmitDisabled={createCategory.isPending || updateCategory.isPending || !formData.name.trim()}
       >
         <div className="space-y-6 py-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Category Type <span className="text-rose-500">*</span>
+            </label>
+            <div className="flex gap-3">
+              <label
+                className={`flex-1 flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-colors ${
+                  formData.type === 'expense'
+                    ? 'border-[#159A1D] bg-emerald-50/50'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="categoryType"
+                  value="expense"
+                  checked={formData.type === 'expense'}
+                  onChange={() => setFormData({ ...formData, type: 'expense' })}
+                  className="accent-[#159A1D] w-4 h-4 cursor-pointer"
+                />
+                <span className="text-sm font-semibold text-slate-800">Expense</span>
+              </label>
+              <label
+                className={`flex-1 flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-colors ${
+                  formData.type === 'income'
+                    ? 'border-[#159A1D] bg-emerald-50/50'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="categoryType"
+                  value="income"
+                  checked={formData.type === 'income'}
+                  onChange={() => setFormData({ ...formData, type: 'income' })}
+                  className="accent-[#159A1D] w-4 h-4 cursor-pointer"
+                />
+                <span className="text-sm font-semibold text-slate-800">Income</span>
+              </label>
+            </div>
+          </div>
+
           <Input 
             label="Category Name"
             type="text" 

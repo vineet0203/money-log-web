@@ -33,7 +33,7 @@ export function BillerVendorManager() {
     );
   }, [setHeaderData]);
 
-  const { data: categories = [] } = useGetCategories();
+  const { data: categories = [] } = useGetCategories('expense');
   const { data: billersData, isLoading } = useGetBillers(page, itemsPerPage, search, categoryId);
   const deleteBiller = useDeleteBiller();
 
