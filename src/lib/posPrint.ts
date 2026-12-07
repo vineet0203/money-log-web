@@ -46,9 +46,51 @@ export function printThermalReceipt(elementId: string = 'pos-thermal-receipt') {
     .map(el => el.outerHTML)
     .join('\n');
 
-  // Clone content and remove any no-print elements inside
+  // Clone content and remove any no-print or unsafe executable/URL elements inside
   const cloned = sourceEl.cloneNode(true) as HTMLElement;
-  cloned.querySelectorAll('.no-print, [data-no-print="true"], button').forEach(el => el.remove());
+  cloned.querySelectorAll('.no-print, [data-no-print="true"], button, script, iframe, object, embed, foreignObject, base, meta').forEach(el => el.remove());
+
+  const isSafePrintUrl = (rawValue: string, allowRasterDataUri: boolean): boolean => {
+    const trimmed = rawValue.trim();
+    if (!trimmed) return false;
+    if (/[\u0000-\u001F\u007F]/.test(trimmed)) return false;
+
+    if (allowRasterDataUri && /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.test(trimmed)) {
+      return true;
+    }
+
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('..')) {
+      return true;
+    }
+
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  };
+
+  const urlAttrs = new Set(['src', 'href', 'xlink:href', 'action', 'formaction', 'poster']);
+  for (const el of [cloned, ...Array.from(cloned.querySelectorAll('*'))]) {
+    for (const attr of Array.from(el.attributes)) {
+      const attrName = attr.name.toLowerCase();
+      if (attrName.startsWith('on')) {
+        el.removeAttribute(attr.name);
+        continue;
+      }
+      if (urlAttrs.has(attrName)) {
+        const allowRasterData = attrName === 'src' || attrName === 'poster';
+        if (!isSafePrintUrl(attr.value, allowRasterData)) {
+          if (el.tagName === 'IMG' && attrName === 'src') {
+            el.remove();
+            break;
+          }
+          el.removeAttribute(attr.name);
+        }
+      }
+    }
+  }
 
   doc.open();
   doc.write(`
