@@ -11,8 +11,6 @@ import { BillingInterval, PlanId } from '@/config/plans';
 import { useSignup } from '@/hooks/queries/auth';
 import { signupSchema } from '@/validations/auth';
 import { useSnackbar } from 'notistack';
-import 'react-phone-number-input/style.css';
-import PhoneInput from 'react-phone-number-input';
 
 function SignupForm() {
   const router = useRouter();
@@ -29,7 +27,6 @@ function SignupForm() {
   const { enqueueSnackbar } = useSnackbar();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState<string | undefined>();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -46,7 +43,6 @@ function SignupForm() {
     const validation = signupSchema.safeParse({
       name,
       email,
-      phone,
       password,
       confirmPassword,
     });
@@ -70,7 +66,6 @@ function SignupForm() {
       {
         name: validData.name,
         email: validData.email,
-        phone: validData.phone || undefined,
         password: validData.password,
       },
       {
@@ -96,19 +91,10 @@ function SignupForm() {
           if (data?.fields?.email) {
             fieldErrors.email = data.fields.email;
           }
-          if (data?.fields?.phone) {
-            fieldErrors.phone = data.fields.phone;
-          }
 
           const errLower = message.toLowerCase();
           if (!fieldErrors.email && errLower.includes('email')) {
             fieldErrors.email = 'This email address is already registered.';
-          }
-          if (
-            !fieldErrors.phone &&
-            (errLower.includes('phone') || errLower.includes('mobile'))
-          ) {
-            fieldErrors.phone = 'This mobile number is already registered.';
           }
 
           if (Object.keys(fieldErrors).length > 0) {
@@ -255,42 +241,6 @@ function SignupForm() {
                     autoComplete="email"
                     disabled={signupMutation.isPending}
                   />
-                </div>
-
-                {/* Mobile Phone Number with Country Code Validation */}
-                <div className="w-full space-y-1">
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                    Mobile Number <span className="text-xs font-normal text-slate-400">(Optional)</span>
-                  </label>
-                  <div
-                    className={`flex items-center w-full rounded-xl border bg-white px-3.5 text-sm transition-all shadow-xs focus-within:ring-2 [&_.PhoneInputInput]:py-2.5 [&_.PhoneInputInput]:text-sm [&_.PhoneInputInput]:font-medium [&_.PhoneInputInput]:text-slate-900 [&_.PhoneInputInput]:placeholder:text-slate-400 [&_.PhoneInputCountry]:mr-2.5 ${
-                      errors.phone
-                        ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/20'
-                        : 'border-slate-200 focus-within:border-[#159A1D] focus-within:ring-[#159A1D]/20'
-                    }`}
-                  >
-                    <PhoneInput
-                      international
-                      defaultCountry="US"
-                      value={phone}
-                      onChange={(val) => {
-                        setPhone(val);
-                        if (errors.phone) {
-                          setErrors((prev) => {
-                            const next = { ...prev };
-                            delete next.phone;
-                            return next;
-                          });
-                        }
-                      }}
-                      className="w-full text-sm font-medium"
-                      placeholder="Enter mobile number"
-                      disabled={signupMutation.isPending}
-                    />
-                  </div>
-                  {errors.phone && (
-                    <p className="text-xs font-semibold text-rose-500 mt-1">{errors.phone}</p>
-                  )}
                 </div>
 
                 <div>

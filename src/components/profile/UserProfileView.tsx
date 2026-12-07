@@ -23,8 +23,6 @@ import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Modal } from '@/components/ui/Modal';
 import { logoutUser } from '@/lib/axios';
-import 'react-phone-number-input/style.css';
-import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 
 const COMMON_TIMEZONES = [
   { value: 'Asia/Kolkata', label: 'Asia/Kolkata (IST, GMT+05:30)' },
@@ -55,12 +53,10 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
 
   // Form states initialized directly from profile
   const [name, setName] = useState(profile.name || '');
-  const [phone, setPhone] = useState<string | undefined>(profile.phone_number || undefined);
   const [timezone, setTimezone] = useState(profile.timezone || 'UTC');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
-  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   // Account Deletion States
   const deleteAccountMutation = useDeleteAccount();
@@ -159,12 +155,10 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
 
   const handleReset = () => {
     setName(profile.name || '');
-    setPhone(profile.phone_number || undefined);
     setTimezone(profile.timezone || 'UTC');
     setSelectedFile(null);
     setPreviewUrl(null);
     setIsPhotoRemoved(false);
-    setPhoneError(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -172,7 +166,6 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
 
   const isDirty = Boolean(
     name !== (profile.name || '') ||
-      (phone || '') !== (profile.phone_number || '') ||
       timezone !== (profile.timezone || 'UTC') ||
       selectedFile !== null ||
       (isPhotoRemoved && profile.profile_image_url)
@@ -180,33 +173,22 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPhoneError(null);
-
-    if (phone && phone.trim() !== '') {
-      if (!isValidPhoneNumber(phone)) {
-        setPhoneError('Please enter a valid phone number for the selected country');
-        return;
-      }
-    }
 
     try {
       if (selectedFile) {
         const formData = new FormData();
         formData.append('profile_image', selectedFile);
         formData.append('name', name.trim());
-        if (phone) formData.append('phone_number', phone.trim());
         formData.append('timezone', timezone);
 
         await updateProfileMutation.mutateAsync(formData);
       } else {
         const payload: {
           name: string;
-          phone_number?: string | null;
           timezone: string;
           remove_profile_image?: boolean;
         } = {
           name: name.trim(),
-          phone_number: phone ? phone.trim() : null,
           timezone,
         };
 
@@ -293,7 +275,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                {profile.email || 'No email registered'} {phone ? `· ${phone}` : profile.phone_number ? `· ${profile.phone_number}` : ''}
+                {profile.email || 'No email registered'}
               </p>
               {memberSinceDate && (
                 <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium pt-0.5">
@@ -374,38 +356,6 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
               </div>
               <p className="text-[11px] text-slate-400 mt-1 pl-1 font-medium">
                 Your email is your verified primary login ID and cannot be changed.
-              </p>
-            </div>
-
-            {/* Mobile Number (Editable) */}
-            <div>
-              <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">
-                Mobile Number
-              </label>
-              <div
-                className={`flex items-center w-full rounded-xl border bg-white px-3.5 text-sm transition-all shadow-xs focus-within:ring-2 [&_.PhoneInputInput]:py-2.5 [&_.PhoneInputInput]:text-sm [&_.PhoneInputInput]:font-medium [&_.PhoneInputInput]:text-slate-900 [&_.PhoneInputInput]:placeholder:text-slate-400 [&_.PhoneInputCountry]:mr-2.5 ${
-                  phoneError
-                    ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/20'
-                    : 'border-slate-200 focus-within:border-[#159A1D] focus-within:ring-[#159A1D]/20'
-                }`}
-              >
-                <PhoneInput
-                  international
-                  defaultCountry="US"
-                  value={phone}
-                  onChange={(val) => {
-                    setPhone(val);
-                    if (phoneError) setPhoneError(null);
-                  }}
-                  className="w-full text-sm font-medium"
-                  placeholder="Enter mobile number"
-                />
-              </div>
-              {phoneError && (
-                <p className="text-xs font-semibold text-rose-500 mt-1">{phoneError}</p>
-              )}
-              <p className="text-[11px] text-slate-400 mt-1 pl-1 font-medium">
-                Used for account recovery, security alerts, and contact.
               </p>
             </div>
 

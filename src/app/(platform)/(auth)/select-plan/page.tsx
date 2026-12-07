@@ -15,12 +15,19 @@ import {
   useUpgradePlan,
   useVerifyCheckoutSession,
 } from '@/hooks/queries/billing';
+import { BILLING_DISABLED } from '@/config/plans';
 import PricingCards from '@/components/landing/PricingCards';
 
 function SelectPlanContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { enqueueSnackbar } = useSnackbar();
+
+  useEffect(() => {
+    if (BILLING_DISABLED) {
+      router.replace('/dashboard');
+    }
+  }, [router]);
 
   const sessionId = searchParams.get('session_id');
   const canceled = searchParams.get('canceled');
@@ -122,6 +129,10 @@ function SelectPlanContent() {
       setLoadingPlan(null);
     }
   };
+
+  if (BILLING_DISABLED) {
+    return null;
+  }
 
   if (verifying) {
     return (

@@ -1,6 +1,12 @@
 export type PlanId = 'free' | 'personal-pro' | 'family-business';
 export type BillingInterval = 'monthly' | 'yearly';
 
+/**
+ * Temporary flag while Stripe/payment/plan selection is disabled.
+ * All users receive Family & Business access by default until re-enabled.
+ */
+export const BILLING_DISABLED = true;
+
 export interface PlanMetadata {
   id: PlanId;
   name: string;
@@ -90,6 +96,7 @@ export function getEffectivePlanId(
   status?: string | null,
   currentPeriodEnd?: string | null
 ): PlanId {
+  if (BILLING_DISABLED) return 'family-business';
   if (!planId || planId === 'free') return 'free';
   if (status && !ACTIVE_SUBSCRIPTION_STATUSES.has(status)) return 'free';
   if (currentPeriodEnd && new Date(currentPeriodEnd) < new Date()) return 'free';
@@ -102,6 +109,7 @@ export function hasPlanAccess(
   status?: string | null,
   currentPeriodEnd?: string | null
 ): boolean {
+  if (BILLING_DISABLED) return true;
   if (!requiredPlanId || requiredPlanId === 'free') return true;
   const effectivePlan = getEffectivePlanId(currentPlanId, status, currentPeriodEnd);
   return getPlanById(effectivePlan).rank >= getPlanById(requiredPlanId).rank;

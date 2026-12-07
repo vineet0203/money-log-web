@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Star, MailCheck, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { BillingInterval, PlanId } from '@/config/plans';
+import { BILLING_DISABLED, BillingInterval, PlanId } from '@/config/plans';
 import { useVerifyEmailOtp, useResendEmailOtp } from '@/hooks/queries/auth';
 import { useSelectFreePlan } from '@/hooks/queries/billing';
 import { verifyOtpSchema } from '@/validations/auth';
@@ -116,12 +116,14 @@ function VerifyEmailForm() {
       {
         onSuccess: async () => {
           setIsSuccess(true);
-          let nextPath = '/select-plan';
-          if (selectedPlan === 'personal-pro' || selectedPlan === 'family-business') {
-            nextPath = `/checkout?plan=${selectedPlan}&interval=${selectedInterval}&paymentType=subscription&returnPath=/select-plan`;
-          } else if (selectedPlan === 'free') {
-            await selectFreeMutation.mutateAsync().catch(() => {});
-            nextPath = '/dashboard';
+          let nextPath = BILLING_DISABLED ? '/dashboard' : '/select-plan';
+          if (!BILLING_DISABLED) {
+            if (selectedPlan === 'personal-pro' || selectedPlan === 'family-business') {
+              nextPath = `/checkout?plan=${selectedPlan}&interval=${selectedInterval}&paymentType=subscription&returnPath=/select-plan`;
+            } else if (selectedPlan === 'free') {
+              await selectFreeMutation.mutateAsync().catch(() => {});
+              nextPath = '/dashboard';
+            }
           }
           setTimeout(() => {
             window.location.href = nextPath;

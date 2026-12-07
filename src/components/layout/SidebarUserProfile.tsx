@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { Modal } from '@/components/ui/Modal';
 import { useQueryClient } from '@tanstack/react-query';
 import { logoutUser } from '@/lib/axios';
-import { getPlanById } from '@/config/plans';
+import { BILLING_DISABLED, getPlanById } from '@/config/plans';
 
 interface SidebarUserProfileProps {
   isCollapsed: boolean;
@@ -112,15 +112,17 @@ export function SidebarUserProfile({ isCollapsed, isMobileOpen }: SidebarUserPro
               <User size={16} />
               Profile
             </Link>
-            <Link 
-              href="/billing"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-colors"
-            >
-              <CreditCard size={16} />
-              Billing
-            </Link>
-            {showUpgradeCta && (
+            {!BILLING_DISABLED && (
+              <Link 
+                href="/billing"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-3 px-3 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-colors"
+              >
+                <CreditCard size={16} />
+                Billing
+              </Link>
+            )}
+            {!BILLING_DISABLED && showUpgradeCta && (
               <Link
                 href="/select-plan"
                 onClick={() => setIsOpen(false)}

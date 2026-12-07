@@ -7,6 +7,7 @@ import { Loader2, AlertCircle, Lock, ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { logoutUser } from '@/lib/axios';
 import {
+  BILLING_DISABLED,
   getPlanById,
   getRequiredPlanForPath,
   hasPlanAccess,
@@ -29,7 +30,9 @@ export function ProfileGatekeeper({ children }: { children: React.ReactNode }) {
   }, [isError, error]);
 
   // Redirect users (including older accounts) who have not selected a plan yet
-  const needsPlanSelection = Boolean(profile?.subscription && !profile.subscription.has_selected_plan);
+  const needsPlanSelection =
+    !BILLING_DISABLED &&
+    Boolean(profile?.subscription && !profile.subscription.has_selected_plan);
   useEffect(() => {
     if (needsPlanSelection) {
       router.replace('/select-plan');

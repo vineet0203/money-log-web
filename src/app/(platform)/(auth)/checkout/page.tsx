@@ -10,7 +10,7 @@ import {
   EmbeddedCheckoutProvider,
 } from '@stripe/react-stripe-js';
 import { ArrowLeft, Check, Loader2 } from 'lucide-react';
-import { BillingInterval, getPlanById, PlanId } from '@/config/plans';
+import { BILLING_DISABLED, BillingInterval, getPlanById, PlanId } from '@/config/plans';
 import {
   useCreateCheckoutSession,
   useGetBillingSubscription,
@@ -58,6 +58,10 @@ function CheckoutContent() {
     ['active', 'trialing'].includes(existingSub?.status || '');
 
   useEffect(() => {
+    if (BILLING_DISABLED) {
+      router.replace('/dashboard');
+      return;
+    }
     if (isBillingLoading) return;
 
     if (hasActivePaidSub && paymentType === 'subscription') {
@@ -112,6 +116,10 @@ function CheckoutContent() {
     () => (clientSecret ? { clientSecret } : undefined),
     [clientSecret]
   );
+
+  if (BILLING_DISABLED) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen w-full bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
