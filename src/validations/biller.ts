@@ -36,9 +36,8 @@ export const billerDetailsSchema = z.object({
   due_date: z
     .string()
     .trim()
-    .optional()
-    .or(z.literal(''))
-    .refine((val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val), {
+    .min(1, 'Please select a due date')
+    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), {
       message: 'Please enter a valid due date (YYYY-MM-DD)',
     }),
 });

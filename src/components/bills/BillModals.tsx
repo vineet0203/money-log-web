@@ -290,7 +290,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
       setAccountNumber(biller.account_number || '');
       setPhoneNumber(biller.phone_number || undefined);
       setEmail(biller.email || '');
-      setDueDate(biller.due_date ? String(biller.due_date).split('T')[0] : '');
+      setDueDate(biller.due_date ? String(biller.due_date).split('T')[0] : toDateInputString());
     } else {
       setSelectedCategoryId(null);
       setVendorName('');
@@ -298,7 +298,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
       setAccountNumber('');
       setPhoneNumber(undefined);
       setEmail('');
-      setDueDate(new Date().toISOString().split('T')[0]);
+      setDueDate(toDateInputString());
     }
   }, [isOpen, biller]);
 
@@ -318,7 +318,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
     setAccountNumber('');
     setPhoneNumber(undefined);
     setEmail('');
-    setDueDate(new Date().toISOString().split('T')[0]);
+    setDueDate(toDateInputString());
     setFieldErrors({});
     setErrorMsg('');
     onClose();
@@ -375,7 +375,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
       account_number: accountNumber.trim() || null,
       phone_number: phoneNumber?.trim() || null,
       email: email.trim() || null,
-      due_date: dueDate.trim() || null,
+      due_date: dueDate.trim(),
     };
     try {
       if (isEditing && biller) {
@@ -621,16 +621,20 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Due Date <span className="text-slate-400 font-normal">(Optional)</span>
+                  Due Date <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="date"
+                  required
                   value={dueDate}
+                  onClick={(e) => {
+                    (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
+                  }}
                   onChange={(e) => {
                     setDueDate(e.target.value);
                     clearFieldError('due_date');
                   }}
-                  className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 ${
+                  className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-sm text-slate-800 cursor-pointer focus:outline-none focus:ring-2 ${
                     fieldErrors.due_date
                       ? 'border-rose-500 focus:ring-rose-500/20 focus:border-rose-500'
                       : 'border-slate-200 focus:ring-[#159A1D]/20 focus:border-[#159A1D]'
