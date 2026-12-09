@@ -54,20 +54,13 @@ export function SalesSummaryReport({ dateRange = '30days' }: SalesSummaryReportP
   return (
     <div className="space-y-6">
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
         <PosStatCard
           title="Gross Sales"
           value={`$${data.totalGrossSales.toLocaleString()}`}
-          trend={{ value: "+12.4%", isPositive: true, label: "vs last period" }}
+          subtitle="Before discounts & taxes"
           icon={DollarSign}
           color="slate"
-        />
-
-        <PosStatCard
-          title="Total Discounts"
-          value={`-$${data.totalDiscounts.toLocaleString()}`}
-          subtitle={`${data.totalGrossSales > 0 ? ((data.totalDiscounts / data.totalGrossSales) * 100).toFixed(1) : '0.0'}% of gross`}
-          color="amber"
         />
 
         <PosStatCard
@@ -88,16 +81,9 @@ export function SalesSummaryReport({ dateRange = '30days' }: SalesSummaryReportP
         <PosStatCard
           title="Avg Order Value"
           value={`$${data.averageOrderValue.toFixed(2)}`}
-          trend={{ value: "+$2.10", isPositive: true, label: "vs last week" }}
+          subtitle="Per completed order"
           icon={Receipt}
           color="purple"
-        />
-
-        <PosStatCard
-          title="Tax Collected"
-          value={`$${data.totalTax.toLocaleString()}`}
-          subtitle="State & local sales tax"
-          color="slate"
         />
       </div>
 

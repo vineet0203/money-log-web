@@ -20,11 +20,9 @@ import {
   CreditCard, 
   RotateCcw, 
   Truck,
-  Calendar,
-  Printer
+  Calendar
 } from 'lucide-react';
 import { PosTabs } from '@/components/pos/common';
-import { Button } from '@/components/ui/button';
 import { useQueryTab } from '@/hooks/useQueryTab';
 
 const VALID_REPORT_TABS: ReportTab[] = [
@@ -97,20 +95,6 @@ export default function PosReportsManager() {
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Print Action */}
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => window.print()}
-            title="Print executive report summary"
-            className="gap-1.5"
-          >
-            <Printer size={14} />
-            <span>Print Report</span>
-          </Button>
         </div>
       </div>
 

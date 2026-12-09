@@ -45,7 +45,7 @@ export function PurchaseReport({ dateRange = '30days' }: PurchaseReportProps) {
   return (
     <div className="space-y-6">
       {/* Procurement Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
         <PosStatCard
           title="Total Purchase Spend"
           value={`$${data.totalSpend.toLocaleString()}`}

@@ -50,7 +50,7 @@ export function InventoryValuationReport() {
   return (
     <div className="space-y-6">
       {/* Executive Asset Valuation KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
         <PosStatCard
           title="Total Inventory Asset (Cost)"
           value={`$${data.valuationAtCost.toLocaleString()}`}

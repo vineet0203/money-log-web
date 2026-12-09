@@ -43,7 +43,7 @@ export function PaymentSummaryReport({ dateRange = '30days' }: PaymentSummaryRep
   return (
     <div className="space-y-6">
       {/* Payment Metrics Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
         <PosStatCard
           title="Total Payments Collected"
           value={`$${totalAmount.toLocaleString()}`}
