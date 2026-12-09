@@ -163,7 +163,9 @@ export default function Footer() {
               />
             </Link>
 
-            <p className="text-xs leading-relaxed text-white/40">Your Money. Organized.</p>
+            <p className="max-w-sm text-xs leading-relaxed text-white/40">
+              Track Income &amp; Expenses, Manage Business Sales &amp; Purchases — All in One Place
+            </p>
             <p className="max-w-sm text-xs leading-relaxed text-white/40">
               An all-in-one platform for managing your personal finances, bills, transactions,
               budgets, subscriptions, savings, credit, taxes and financial reports.

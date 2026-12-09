@@ -108,8 +108,8 @@ export default function LoginPage() {
               priority
             />
           </Link>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Track Money, Manage Life, Build Wealth
+          <h1 className="text-base sm:text-lg font-semibold leading-snug max-w-md tracking-tight">
+            Track Income &amp; Expenses, Manage Business Sales &amp; Purchases — All in One Place
           </h1>
         </div>
 
@@ -135,8 +135,8 @@ export default function LoginPage() {
               />
             </Link>
 
-            <h1 className="text-4xl md:text-5xl font-extrabold leading-tight mb-6 tracking-tight">
-              Track Money, Manage Life, Build Wealth.
+            <h1 className="text-2xl xl:text-3xl font-bold leading-snug mb-6 tracking-tight">
+              Track Income &amp; Expenses, Manage Business Sales &amp; Purchases — All in One Place
             </h1>
 
             <div className="flex items-center gap-3 mb-6">
