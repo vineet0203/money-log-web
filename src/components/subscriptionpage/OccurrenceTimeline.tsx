@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatDateWithWeekday } from '@/lib/date';
 import { Button } from '@/components/ui/button';
 
 interface OccurrenceTimelineProps {
@@ -122,41 +123,7 @@ export const OccurrenceTimeline: React.FC<OccurrenceTimelineProps> = ({
     }
   };
 
-  const formatDate = (dStr: string | null | undefined) => {
-    if (!dStr) return '';
-    try {
-      if (typeof dStr === 'string' && (dStr.includes('T') || dStr.includes(':') || dStr.includes(' '))) {
-        const d = new Date(dStr);
-        if (!isNaN(d.getTime())) {
-          return d.toLocaleDateString('en-US', {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-          });
-        }
-      }
-      const cleanDate = typeof dStr === 'string' ? dStr.split('T')[0].split(' ')[0] : '';
-      const [y, m, d] = cleanDate.split('-').map(Number);
-      if (!y || !m || !d || isNaN(y) || isNaN(m) || isNaN(d)) {
-        const fallback = new Date(dStr);
-        return isNaN(fallback.getTime()) ? String(dStr) : fallback.toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric'
-        });
-      }
-      return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-      });
-    } catch {
-      return String(dStr);
-    }
-  };
+  const formatDate = (dStr: string | null | undefined) => formatDateWithWeekday(dStr, '');
 
   const getStatusBadge = (status: RecurringOccurrence['status']) => {
     return <StatusBadge status={status} size="sm" />;

@@ -40,6 +40,7 @@ import {
 } from '@/hooks/queries/subscriptions';
 import { STATUS_STYLES } from './types';
 import { RECEIPT_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
+import { formatDate, toDateInputString } from '@/lib/date';
 import 'react-phone-number-input/style.css';
 import PhoneInput from 'react-phone-number-input';
 
@@ -267,6 +268,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
   const [accountNumber, setAccountNumber] = useState('');
   const [phoneNumber, setPhoneNumber] = useState<string | undefined>();
   const [email, setEmail] = useState('');
+  const [dueDate, setDueDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -288,6 +290,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
       setAccountNumber(biller.account_number || '');
       setPhoneNumber(biller.phone_number || undefined);
       setEmail(biller.email || '');
+      setDueDate(biller.due_date ? String(biller.due_date).split('T')[0] : '');
     } else {
       setSelectedCategoryId(null);
       setVendorName('');
@@ -295,6 +298,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
       setAccountNumber('');
       setPhoneNumber(undefined);
       setEmail('');
+      setDueDate(new Date().toISOString().split('T')[0]);
     }
   }, [isOpen, biller]);
 
@@ -314,6 +318,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
     setAccountNumber('');
     setPhoneNumber(undefined);
     setEmail('');
+    setDueDate(new Date().toISOString().split('T')[0]);
     setFieldErrors({});
     setErrorMsg('');
     onClose();
@@ -337,6 +342,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
       account_number: accountNumber,
       phone_number: phoneNumber,
       email,
+      due_date: dueDate,
     });
 
     if (!result.success) {
@@ -369,6 +375,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
       account_number: accountNumber.trim() || null,
       phone_number: phoneNumber?.trim() || null,
       email: email.trim() || null,
+      due_date: dueDate.trim() || null,
     };
     try {
       if (isEditing && biller) {
@@ -590,7 +597,7 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
                   <p className="text-xs font-semibold text-rose-500 mt-1">{fieldErrors.phone_number}</p>
                 )}
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   Email <span className="text-slate-400 font-normal">(Optional)</span>
                 </label>
@@ -610,6 +617,27 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
                 />
                 {fieldErrors.email && (
                   <p className="text-xs font-semibold text-rose-500 mt-1">{fieldErrors.email}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Due Date <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => {
+                    setDueDate(e.target.value);
+                    clearFieldError('due_date');
+                  }}
+                  className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 ${
+                    fieldErrors.due_date
+                      ? 'border-rose-500 focus:ring-rose-500/20 focus:border-rose-500'
+                      : 'border-slate-200 focus:ring-[#159A1D]/20 focus:border-[#159A1D]'
+                  }`}
+                />
+                {fieldErrors.due_date && (
+                  <p className="text-xs font-semibold text-rose-500 mt-1">{fieldErrors.due_date}</p>
                 )}
               </div>
             </div>
@@ -644,6 +672,10 @@ export function AddBillerModal({ isOpen, onClose, biller }: AddBillerModalProps)
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">Email</span>
               <span className="font-semibold text-slate-800">{email || '—'}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-slate-500">Due Date</span>
+              <span className="font-semibold text-slate-800">{dueDate || '—'}</span>
             </div>
           </div>
         )}
@@ -768,12 +800,7 @@ export function SelectUpcomingBillModal({
   const activeKey = selectedKey ?? (activeList[0] ? getItemKey(activeList[0]) : null);
   const selectedBill = activeList.find((b) => getItemKey(b) === activeKey) || null;
 
-  const formatShortDate = (dateStr?: string | null) => {
-    if (!dateStr) return '—';
-    const parsed = new Date(dateStr);
-    if (isNaN(parsed.getTime())) return dateStr;
-    return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  };
+  const formatShortDate = (dateStr?: string | null) => formatDate(dateStr, '—');
 
   return (
     <Modal
@@ -963,7 +990,7 @@ export function PayBillModal({ bill, onClose }: PayBillModalProps) {
   React.useEffect(() => {
     if (bill) {
       setPayAmount(String(bill.amount));
-      setPayDate(new Date().toISOString().split('T')[0]);
+      setPayDate(toDateInputString());
       setReceiptFile(null);
       setErrorMsg('');
     }
@@ -974,11 +1001,7 @@ export function PayBillModal({ bill, onClose }: PayBillModalProps) {
   const isBiller = bill.item_type === 'biller';
   const isPending = payOccurrence.isPending || payBiller.isPending;
 
-  const formatDueDate = (dateStr: string) => {
-    const parsed = new Date(dateStr);
-    if (isNaN(parsed.getTime())) return dateStr;
-    return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  };
+  const formatDueDate = (dateStr: string) => formatDate(dateStr, dateStr);
 
   const parsedAmount = parseFloat(payAmount);
   const displayAmount = !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount : bill.amount;

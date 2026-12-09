@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Calendar as CalendarIcon, ChevronDown } from 'lucide-react';
+import { toDateInputString } from '@/lib/date';
 
 interface SingleDatePickerProps {
   date?: string;
@@ -11,7 +12,7 @@ interface SingleDatePickerProps {
 export function SingleDatePicker({ date, onChange, className = '', type = 'date' }: SingleDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [localDate, setLocalDate] = useState(date || new Date().toISOString().split('T')[0]);
+  const [localDate, setLocalDate] = useState(date || toDateInputString());
 
   // Close when clicking outside
   useEffect(() => {

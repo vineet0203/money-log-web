@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useSnackbar } from 'notistack';
 import { IMAGE_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
+import { formatDate } from '@/lib/date';
 import { useGetProfile, useUpdateProfile, useDeleteAccount, UserProfile } from '@/hooks/queries/user';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -214,11 +215,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
   }
 
   const memberSinceDate = profile.created_at
-    ? new Date(profile.created_at).toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      })
+    ? formatDate(profile.created_at)
     : null;
 
   return (

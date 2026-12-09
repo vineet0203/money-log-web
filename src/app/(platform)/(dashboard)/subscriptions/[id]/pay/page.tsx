@@ -10,6 +10,7 @@ import { Camera, ChevronDown, Loader2 } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import { useSnackbar } from 'notistack';
 import { IMAGE_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
+import { formatDate } from '@/lib/date';
 
 // Helper to render dynamic icon
 const DynamicIcon = ({ name, size = 18, color = "currentColor" }: { name: string, size?: number, color?: string }) => {
@@ -20,39 +21,8 @@ const DynamicIcon = ({ name, size = 18, color = "currentColor" }: { name: string
 
 const formatDatePretty = (dVal: string | null | undefined) => {
   if (!dVal) return '';
-  try {
-    const raw = typeof dVal === 'string' ? decodeURIComponent(dVal).trim() : dVal;
-    if (typeof raw === 'string' && (raw.includes('T') || raw.includes(':') || raw.includes(' '))) {
-      const d = new Date(raw);
-      if (!isNaN(d.getTime())) {
-        return d.toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        });
-      }
-    }
-
-    const cleanDate = typeof raw === 'string' 
-      ? raw.split('T')[0].split(' ')[0] 
-      : '';
-    const [y, m, d] = cleanDate.split('-').map(Number);
-    if (!y || !m || !d || isNaN(y) || isNaN(m) || isNaN(d)) {
-      const fallback = new Date(raw);
-      return isNaN(fallback.getTime()) ? String(raw) : fallback.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      });
-    }
-    return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return String(dVal);
-  }
+  const raw = typeof dVal === 'string' ? decodeURIComponent(dVal).trim() : dVal;
+  return formatDate(raw, '');
 };
 
 const generateIntelligentDescription = (

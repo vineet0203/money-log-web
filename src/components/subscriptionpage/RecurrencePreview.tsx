@@ -4,6 +4,7 @@ import React from 'react';
 import { Calendar, Clock } from 'lucide-react';
 import { useGetRecurrencePreview } from '@/hooks/queries/subscriptions';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { formatDateWithWeekday } from '@/lib/date';
 
 interface RecurrencePreviewProps {
   startDate?: string;
@@ -47,20 +48,7 @@ export const RecurrencePreview: React.FC<RecurrencePreviewProps> = ({
     return null;
   }
 
-  const formatDate = (dateStr: string) => {
-    try {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      const date = new Date(y, m - 1, d);
-      return date.toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const formatDate = (dateStr: string) => formatDateWithWeekday(dateStr, dateStr);
 
   return (
     <div className="rounded-xl border border-sky-100 bg-sky-50/70 p-3.5 space-y-2">

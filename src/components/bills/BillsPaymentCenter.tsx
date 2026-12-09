@@ -23,6 +23,7 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { QuickActionsCard, PaymentCalendarCard } from './BillsCalendarCard';
 import { AddBillerModal, AddTransactionModal, PayBillModal, SelectUpcomingBillModal } from './BillModals';
 import { CATEGORY_STYLES, STATUS_STYLES } from './types';
+import { formatDate, formatShortDate } from '@/lib/date';
 
 type BillFilterTab = BillListTab;
 
@@ -143,13 +144,9 @@ export function BillsPaymentCenter() {
     {
       key: 'due_date',
       header: 'Due Date ↑',
-      cell: (row) => {
-        const parsed = new Date(row.due_date);
-        const formatted = isNaN(parsed.getTime())
-          ? row.due_date
-          : parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-        return <span className="text-sm text-slate-600 whitespace-nowrap">{formatted}</span>;
-      },
+      cell: (row) => (
+        <span className="text-sm text-slate-600 whitespace-nowrap">{formatDate(row.due_date, row.due_date)}</span>
+      ),
     },
     {
       key: 'amount',
@@ -212,11 +209,7 @@ export function BillsPaymentCenter() {
   const formatCurrency = (val: number) =>
     `$${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  const formatShortDate = (dateStr: string) => {
-    const parsed = new Date(dateStr);
-    if (isNaN(parsed.getTime())) return dateStr;
-    return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  };
+
 
   const monthlyCount = billStats?.monthlyBills.count ?? 0;
   const remainingCount = billStats?.remainingToPay.count ?? 0;

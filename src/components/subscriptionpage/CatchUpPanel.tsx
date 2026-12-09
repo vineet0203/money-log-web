@@ -5,6 +5,7 @@ import { AlertCircle, CheckSquare, Square, SkipForward, CreditCard, Sparkles } f
 import { useGetCatchUpOccurrences, useBulkCatchUp, CatchUpOccurrence } from '@/hooks/queries/subscriptions';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { formatDate } from '@/lib/date';
 
 interface CatchUpPanelProps {
   isOpen: boolean;
@@ -52,18 +53,7 @@ export const CatchUpPanel: React.FC<CatchUpPanelProps> = ({ isOpen, onClose }) =
     }
   };
 
-  const formatDate = (dateStr: string) => {
-    try {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+
 
   return (
     <Modal

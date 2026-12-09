@@ -11,6 +11,7 @@ import {
   Receipt,
 } from 'lucide-react';
 import { useSnackbar } from 'notistack';
+import { formatDate } from '@/lib/date';
 import {
   BillingInterval,
   PlanId,
@@ -78,12 +79,7 @@ export function BillingPlanCard() {
     (['past_due', 'canceled', 'expired'].includes(subscription?.status || '') ||
       Boolean(subscription?.cancel_at_period_end));
 
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return '—';
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  };
+
 
   const daysUntilRenewal = (() => {
     if (!subscription?.current_period_end || currentPlanId === 'free') return null;

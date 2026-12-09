@@ -20,6 +20,7 @@ import { DataTable, Column } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/button';
 import { AddBillerModal, PayBillModal } from './BillModals';
 import { BillListItem } from '@/hooks/queries/subscriptions';
+import { formatDate } from '@/lib/date';
 
 export function BillerVendorDetails() {
   const { setHeaderData } = useAppData();
@@ -66,17 +67,6 @@ export function BillerVendorDetails() {
       maximumFractionDigits: 2,
     })}`;
 
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return 'Never paid';
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
-  };
 
   const payItem: BillListItem = {
     id: biller.id,
@@ -297,6 +287,13 @@ export function BillerVendorDetails() {
               iconBg="bg-amber-50"
               iconColor="text-amber-500"
             />
+            <OverviewRow
+              icon={Calendar}
+              label="Due Date"
+              value={biller.due_date ? formatDate(biller.due_date) : '—'}
+              iconBg="bg-emerald-50"
+              iconColor="text-[#159A1D]"
+            />
           </div>
         </div>
 
@@ -335,7 +332,7 @@ export function BillerVendorDetails() {
             <OverviewRow
               icon={CheckCircle2}
               label="Last Paid Date"
-              value={formatDate(stats.lastPaidDate)}
+              value={formatDate(stats.lastPaidDate, 'Never paid')}
               iconBg="bg-emerald-50"
               iconColor="text-[#159A1D]"
             />

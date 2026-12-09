@@ -13,6 +13,7 @@ export interface BillerData {
   account_number: string | null;
   phone_number: string | null;
   email: string | null;
+  due_date?: string | null;
   last_paid_at: string | null;
   created_at: string;
   updated_at: string;
@@ -96,6 +97,7 @@ export const useCreateBiller = () => {
       account_number?: string | null;
       phone_number?: string | null;
       email?: string | null;
+      due_date?: string | null;
     }) => {
       const { data } = await api.post('/billers', payload);
       return data;
@@ -122,6 +124,7 @@ export const useUpdateBiller = () => {
       account_number?: string | null;
       phone_number?: string | null;
       email?: string | null;
+      due_date?: string | null;
     }) => {
       const { data } = await api.put(`/billers/${id}`, payload);
       return data;

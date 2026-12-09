@@ -33,4 +33,12 @@ export const billerDetailsSchema = z.object({
     .refine((val) => !val || z.string().email().safeParse(val).success, {
       message: 'Please enter a valid email address',
     }),
+  due_date: z
+    .string()
+    .trim()
+    .optional()
+    .or(z.literal(''))
+    .refine((val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val), {
+      message: 'Please enter a valid due date (YYYY-MM-DD)',
+    }),
 });

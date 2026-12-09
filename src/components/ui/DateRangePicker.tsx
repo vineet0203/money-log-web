@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { toDateInputString as toDateString } from '@/lib/date';
 import {
   Calendar as CalendarIcon,
   ChevronDown,
@@ -63,13 +64,7 @@ function safeParseDate(str?: string): Date | null {
   }
 }
 
-// Helper to format Date into YYYY-MM-DD
-function toDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
+
 
 export function DateRangePicker({
   startDate = '',

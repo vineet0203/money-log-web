@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { useGetCategories } from '@/hooks/queries/categories';
 import { BillerData, useDeleteBiller, useGetBillers } from '@/hooks/queries/billers';
 import { AddBillerModal } from './BillModals';
+import { formatDate } from '@/lib/date';
 
 export function BillerVendorManager() {
   const router = useRouter();
@@ -40,12 +41,6 @@ export function BillerVendorManager() {
   const billers = billersData?.data ?? [];
   const pagination = billersData?.pagination;
 
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return 'Never paid';
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  };
 
   const columns: Column<BillerData>[] = [
     {
@@ -101,6 +96,15 @@ export function BillerVendorManager() {
       ),
     },
     {
+      key: 'due_date',
+      header: 'Due Date',
+      cell: (row) => (
+        <span className="text-xs sm:text-sm font-medium text-slate-700 whitespace-nowrap">
+          {formatDate(row.due_date, '—')}
+        </span>
+      ),
+    },
+    {
       key: 'amount',
       header: 'Price',
       cell: (row) => (
@@ -108,7 +112,7 @@ export function BillerVendorManager() {
           <p className="text-sm font-bold text-slate-900">
             ${Number(row.amount || 0).toFixed(2)}
           </p>
-          <p className="text-[11px] text-slate-400">Last paid: {formatDate(row.last_paid_at)}</p>
+          <p className="text-[11px] text-slate-400">Last paid: {formatDate(row.last_paid_at, 'Never paid')}</p>
         </div>
       ),
     },
