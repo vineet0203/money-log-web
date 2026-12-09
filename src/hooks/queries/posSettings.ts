@@ -18,8 +18,13 @@ export const useGetPosSettings = () => {
 export const useUpdatePosSettings = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: Partial<PosReceiptSettings>) => {
-      const { data } = await api.put<{ success: boolean; message: string; data: PosReceiptSettings }>('/pos/settings', payload);
+    mutationFn: async (payload: Partial<PosReceiptSettings> | FormData) => {
+      const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData;
+      const { data } = await api.put<{ success: boolean; message: string; data: PosReceiptSettings }>(
+        '/pos/settings',
+        payload,
+        isFormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined
+      );
       return data.data;
     },
     onSuccess: (saved) => {

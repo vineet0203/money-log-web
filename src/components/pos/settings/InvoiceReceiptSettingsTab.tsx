@@ -23,6 +23,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { PosReceiptSettings, PosTaxRate, DEFAULT_RECEIPT_SETTINGS } from './types';
 import { useGetProfile } from '@/hooks/queries/user';
+import { IMAGE_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
 
 export function InvoiceReceiptSettingsTab() {
   const { receiptSettings, saveSettings, resetToDefaults, isSaving, isLoading } = usePosSettings();
@@ -31,6 +32,8 @@ export function InvoiceReceiptSettingsTab() {
 
   // Local draft state for smooth editing and explicit "Save Changes"
   const [formData, setFormData] = useState<PosReceiptSettings>(receiptSettings);
+  const [storeLogoFile, setStoreLogoFile] = useState<File | null>(null);
+  const [upiQrFile, setUpiQrFile] = useState<File | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [activePreviewTab, setActivePreviewTab] = useState<'form' | 'preview'>('form');
@@ -38,7 +41,18 @@ export function InvoiceReceiptSettingsTab() {
   // Synchronize draft form when settings load or update from server
   React.useEffect(() => {
     setFormData(receiptSettings);
+    setStoreLogoFile(null);
+    setUpiQrFile(null);
   }, [receiptSettings]);
+
+  React.useEffect(() => {
+    const logoUrl = formData.storeLogoUrl;
+    const qrUrl = formData.upiQrImageUrl;
+    return () => {
+      if (logoUrl?.startsWith('blob:')) URL.revokeObjectURL(logoUrl);
+      if (qrUrl?.startsWith('blob:')) URL.revokeObjectURL(qrUrl);
+    };
+  }, [formData.storeLogoUrl, formData.upiQrImageUrl]);
 
   const handleChange = <K extends keyof PosReceiptSettings>(key: K, value: PosReceiptSettings[K]) => {
     setFormData(prev => ({ ...prev, [key]: value }));
@@ -72,36 +86,45 @@ export function InvoiceReceiptSettingsTab() {
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          handleChange('storeLogoUrl', reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    const validationError = validateUploadFile(file);
+    if (validationError) {
+      setSaveError(validationError);
+      e.target.value = '';
+      return;
     }
+    setSaveError(null);
+    setStoreLogoFile(file);
+    handleChange('storeLogoUrl', URL.createObjectURL(file));
   };
 
   const handleCustomQrUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          handleChange('upiQrImageUrl', reader.result);
-          handleChange('upiQrType', 'custom');
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    const validationError = validateUploadFile(file);
+    if (validationError) {
+      setSaveError(validationError);
+      e.target.value = '';
+      return;
     }
+    setSaveError(null);
+    setUpiQrFile(file);
+    handleChange('upiQrImageUrl', URL.createObjectURL(file));
+    handleChange('upiQrType', 'custom');
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaveError(null);
     try {
-      await saveSettings(formData);
+      const payloadToSave: PosReceiptSettings = {
+        ...formData,
+        storeLogoUrl: formData.storeLogoUrl?.startsWith('blob:') ? '' : formData.storeLogoUrl,
+        upiQrImageUrl: formData.upiQrImageUrl?.startsWith('blob:') ? '' : formData.upiQrImageUrl,
+      };
+      await saveSettings(payloadToSave, { storeLogoFile, upiQrFile });
+      setStoreLogoFile(null);
+      setUpiQrFile(null);
       setSaveSuccess(true);
       setTimeout(() => {
         setSaveSuccess(false);
@@ -203,7 +226,7 @@ export function InvoiceReceiptSettingsTab() {
                 <div className="sm:col-span-2 space-y-2">
                   <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
                     <span>Store Logo (Optional Custom Image)</span>
-                    <span className="text-[10px] text-slate-400 font-normal">PNG or JPG, max 1MB</span>
+                    <span className="text-[10px] text-slate-400 font-normal">JPG, PNG, WEBP, HEIC (max 1MB)</span>
                   </label>
 
                   <div className="flex flex-wrap items-center gap-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
@@ -217,7 +240,10 @@ export function InvoiceReceiptSettingsTab() {
                         />
                         <button
                           type="button"
-                          onClick={() => handleChange('storeLogoUrl', '')}
+                          onClick={() => {
+                            setStoreLogoFile(null);
+                            handleChange('storeLogoUrl', '');
+                          }}
                           title="Remove custom logo"
                           className="absolute -top-2 -right-2 bg-rose-500 text-white p-1 rounded-full hover:bg-rose-600 transition-colors shadow-xs"
                         >
@@ -236,7 +262,7 @@ export function InvoiceReceiptSettingsTab() {
                         <span>{formData.storeLogoUrl ? 'Change Logo Image' : 'Upload Logo Image'}</span>
                         <input
                           type="file"
-                          accept="image/*"
+                          accept={IMAGE_ACCEPT_ATTR}
                           onChange={handleLogoUpload}
                           className="hidden"
                         />
@@ -552,6 +578,7 @@ export function InvoiceReceiptSettingsTab() {
                         <button
                           type="button"
                           onClick={() => {
+                            setUpiQrFile(null);
                             handleChange('upiQrImageUrl', '');
                           }}
                           title="Remove custom QR"
@@ -572,13 +599,13 @@ export function InvoiceReceiptSettingsTab() {
                         <span>{formData.upiQrImageUrl ? 'Change QR Image' : 'Upload Bank QR Image'}</span>
                         <input
                           type="file"
-                          accept="image/*"
+                          accept={IMAGE_ACCEPT_ATTR}
                           onChange={handleCustomQrUpload}
                           className="hidden"
                         />
                       </label>
                       <p className="text-[10px] text-slate-500 mt-1">
-                        PNG or JPG format. Upload official bank QR standee image provided by your payment provider.
+                        JPG, PNG, WEBP, HEIC (max 1MB). Upload official bank QR standee image provided by your payment provider.
                       </p>
                     </div>
                   </div>

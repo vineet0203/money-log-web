@@ -39,6 +39,7 @@ import {
   usePayOccurrence,
 } from '@/hooks/queries/subscriptions';
 import { STATUS_STYLES } from './types';
+import { RECEIPT_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
 import 'react-phone-number-input/style.css';
 import PhoneInput from 'react-phone-number-input';
 
@@ -1125,18 +1126,21 @@ export function PayBillModal({ bill, onClose }: PayBillModalProps) {
             <label className="flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 hover:bg-slate-50 hover:border-[#159A1D]/60 cursor-pointer transition-colors">
               <Upload size={15} className="text-slate-500" />
               <span className="text-xs font-medium text-slate-600">
-                Upload receipt image or PDF (max 5MB)
+                Upload receipt image or PDF (max 1MB)
               </span>
               <input
                 type="file"
-                accept="image/*,application/pdf"
+                accept={RECEIPT_ACCEPT_ATTR}
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0] || null;
-                  if (file && file.size > 5 * 1024 * 1024) {
-                    setErrorMsg('Receipt file must be 5MB or smaller.');
-                    e.target.value = '';
-                    return;
+                  if (file) {
+                    const validationError = validateUploadFile(file, { allowPdf: true });
+                    if (validationError) {
+                      setErrorMsg(validationError);
+                      e.target.value = '';
+                      return;
+                    }
                   }
                   setErrorMsg('');
                   setReceiptFile(file);

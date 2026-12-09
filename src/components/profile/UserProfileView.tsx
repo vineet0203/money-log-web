@@ -16,6 +16,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useSnackbar } from 'notistack';
+import { IMAGE_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
 import { useGetProfile, useUpdateProfile, useDeleteAccount, UserProfile } from '@/hooks/queries/user';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -128,13 +129,10 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      enqueueSnackbar('Image size exceeds 5MB limit.', { variant: 'warning' });
-      return;
-    }
-
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      enqueueSnackbar('Please select a valid image (JPEG, PNG, or WebP).', { variant: 'warning' });
+    const validationError = validateUploadFile(file);
+    if (validationError) {
+      enqueueSnackbar(validationError, { variant: 'warning' });
+      e.target.value = '';
       return;
     }
 
@@ -258,7 +256,7 @@ function ProfileForm({ profile }: { profile: UserProfile }) {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={IMAGE_ACCEPT_ATTR}
                 className="hidden"
                 onChange={handleFileChange}
               />

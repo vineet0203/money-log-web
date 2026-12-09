@@ -9,6 +9,7 @@ import { useCreateTransaction } from '@/hooks/queries/transactions';
 import { Camera, ChevronDown, Loader2 } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import { useSnackbar } from 'notistack';
+import { IMAGE_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
 
 // Helper to render dynamic icon
 const DynamicIcon = ({ name, size = 18, color = "currentColor" }: { name: string, size?: number, color?: string }) => {
@@ -191,10 +192,17 @@ function PaymentFormInner({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setReceiptFile(file);
-      setReceiptPreview(URL.createObjectURL(file));
+    if (!file) return;
+
+    const validationError = validateUploadFile(file);
+    if (validationError) {
+      enqueueSnackbar(validationError, { variant: 'error' });
+      e.target.value = '';
+      return;
     }
+
+    setReceiptFile(file);
+    setReceiptPreview(URL.createObjectURL(file));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -400,13 +408,13 @@ function PaymentFormInner({
             </div>
             <div className="flex flex-col items-center z-10">
               <span className="font-extrabold text-slate-700">{receiptPreview ? 'Change Receipt Image' : 'Upload Receipt Image'}</span>
-              <span className="text-xs font-bold text-slate-400 mt-1">JPG, PNG</span>
+              <span className="text-xs font-bold text-slate-400 mt-1">JPG, PNG, WEBP, HEIC (max 1MB)</span>
             </div>
             <input 
               type="file" 
               ref={fileInputRef} 
               onChange={handleFileChange}
-              accept="image/*"
+              accept={IMAGE_ACCEPT_ATTR}
               className="hidden" 
             />
           </div>

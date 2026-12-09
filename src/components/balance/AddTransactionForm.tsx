@@ -12,6 +12,7 @@ import { useAppData } from '@/providers/AppDataProvider';
 import { useGetCategories } from '@/hooks/queries/categories';
 import { useCreateTransaction, useUpdateTransaction } from '@/hooks/queries/transactions';
 import { useSnackbar } from 'notistack';
+import { RECEIPT_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
 import { z } from 'zod';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -133,11 +134,18 @@ export default function AddTransactionForm({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
-    if (selected) {
-      setFile(selected);
-      setPreviewUrl(URL.createObjectURL(selected));
-      setRemoveReceipt(false);
+    if (!selected) return;
+
+    const validationError = validateUploadFile(selected, { allowPdf: true });
+    if (validationError) {
+      enqueueSnackbar(validationError, { variant: 'error' });
+      e.target.value = '';
+      return;
     }
+
+    setFile(selected);
+    setPreviewUrl(URL.createObjectURL(selected));
+    setRemoveReceipt(false);
   };
 
   const handleRemoveReceipt = () => {
@@ -415,11 +423,11 @@ export default function AddTransactionForm({
               <div className="flex-1 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center p-6 text-center bg-white hover:bg-slate-50 transition-colors cursor-pointer relative min-h-[200px]">
                 <UploadCloud className="mx-auto text-[#159A1D] mb-3" size={32} />
                 <p className="text-sm text-slate-900 font-semibold mb-1">Click to upload</p>
-                <p className="text-xs text-[#849AB4]">PNG, JPG, PDF (max 5MB)</p>
+                <p className="text-xs text-[#849AB4]">JPG, PNG, WEBP, HEIC, PDF (max 1MB)</p>
                 <input
                   type="file"
                   className="hidden"
-                  accept=".jpg,.jpeg,.png,.pdf"
+                  accept={RECEIPT_ACCEPT_ATTR}
                   id="tx-receipt-upload"
                   onChange={handleFileChange}
                 />

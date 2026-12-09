@@ -16,7 +16,10 @@ export interface PosSettingsContextType {
   isSaving: boolean;
   updateReceiptSettings: (updates: Partial<PosReceiptSettings>) => void;
   updateGeneralSettings: (updates: Partial<PosGeneralSettings>) => void;
-  saveSettings: (settingsToSave?: Partial<PosReceiptSettings>) => Promise<boolean>;
+  saveSettings: (
+    settingsToSave?: Partial<PosReceiptSettings>,
+    files?: { storeLogoFile?: File | null; upiQrFile?: File | null }
+  ) => Promise<boolean>;
   resetToDefaults: () => Promise<boolean>;
 }
 
@@ -176,15 +179,40 @@ export function PosSettingsProvider({ children }: { children: ReactNode }) {
   };
 
   // Persistent server save
-  const saveSettings = async (settingsToSave?: Partial<PosReceiptSettings>): Promise<boolean> => {
+  const saveSettings = async (
+    settingsToSave?: Partial<PosReceiptSettings>,
+    files?: { storeLogoFile?: File | null; upiQrFile?: File | null }
+  ): Promise<boolean> => {
     const payload: Partial<PosReceiptSettings> = {
       ...(settingsToSave || receiptSettings),
       currencySymbol: '$',
       currencyCode: 'USD',
     };
 
+    let requestBody: Partial<PosReceiptSettings> | FormData = payload;
+    if (files?.storeLogoFile || files?.upiQrFile) {
+      const formData = new FormData();
+      Object.entries(payload).forEach(([key, val]) => {
+        if (val === undefined || val === null) return;
+        if (key === 'storeLogoUrl' && files.storeLogoFile) return;
+        if (key === 'upiQrImageUrl' && files.upiQrFile) return;
+        if (key === 'taxes') {
+          formData.append('taxes', JSON.stringify(val));
+          return;
+        }
+        formData.append(key, String(val));
+      });
+      if (files.storeLogoFile) {
+        formData.append('storeLogo', files.storeLogoFile);
+      }
+      if (files.upiQrFile) {
+        formData.append('upiQrImage', files.upiQrFile);
+      }
+      requestBody = formData;
+    }
+
     try {
-      const saved = await updateMutation.mutateAsync(payload);
+      const saved = await updateMutation.mutateAsync(requestBody);
       const merged: PosReceiptSettings = {
         ...receiptSettings,
         ...saved,
