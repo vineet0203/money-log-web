@@ -53,8 +53,8 @@ function AddProductFormDialog({
 
   // General Info State
   const [name, setName] = useState(productToEdit?.name || '');
-  const [category, setCategory] = useState(productToEdit?.category || categories[0]?.name || 'Coffee');
-  const [brand, setBrand] = useState(productToEdit?.brand || brands[0]?.name || 'BaristaPro');
+  const [category, setCategory] = useState(productToEdit?.category || categories[0]?.name || '');
+  const [brand, setBrand] = useState(productToEdit?.brand || brands[0]?.name || '');
   const unit = productToEdit?.unit || 'pcs';
   const [description, setDescription] = useState(productToEdit?.description || '');
   const [status, setStatus] = useState<'Active' | 'Draft'>(

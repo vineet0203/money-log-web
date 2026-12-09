@@ -21,6 +21,53 @@ interface ProductWiseReportProps {
   dateRange?: DateRangePreset;
 }
 
+function wrapLabel(text: string, maxCharsPerLine = 24, maxLines = 3): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [''];
+  const lines: string[] = [];
+  let i = 0;
+
+  while (i < words.length && lines.length < maxLines) {
+    let line = words[i];
+    i++;
+    while (i < words.length && `${line} ${words[i]}`.length <= maxCharsPerLine) {
+      line = `${line} ${words[i]}`;
+      i++;
+    }
+    if (lines.length === maxLines - 1 && i < words.length) {
+      const rest = [line, ...words.slice(i)].join(' ');
+      line = rest.length > maxCharsPerLine + 4 ? `${rest.slice(0, maxCharsPerLine + 1)}...` : rest;
+      i = words.length;
+    }
+    lines.push(line);
+  }
+
+  return lines;
+}
+
+const WrappedXAxisTick = ({
+  x = 0,
+  y = 0,
+  payload,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { value?: string };
+}) => {
+  const lines = wrapLabel(String(payload?.value || ''), 24, 3);
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text x={0} y={0} dy={18} textAnchor="middle" fill="#64748b" fontSize={11}>
+        {lines.map((line, idx) => (
+          <tspan key={idx} x={0} dy={idx === 0 ? 0 : 13}>
+            {line}
+          </tspan>
+        ))}
+      </text>
+    </g>
+  );
+};
+
 export function ProductWiseReport({ dateRange = '30days' }: ProductWiseReportProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -55,7 +102,7 @@ export function ProductWiseReport({ dateRange = '30days' }: ProductWiseReportPro
       .sort((a, b) => b.netRevenue - a.netRevenue)
       .slice(0, 5)
       .map(p => ({
-        name: p.productName.split('(')[0].trim(),
+        name: p.productName,
         revenue: p.netRevenue,
         profit: p.grossProfit,
       }));
@@ -93,11 +140,18 @@ export function ProductWiseReport({ dateRange = '30days' }: ProductWiseReportPro
           </div>
         </div>
 
-        <div className="h-64 w-full">
+        <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={top5ChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }} barGap={6}>
+            <BarChart data={top5ChartData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }} barGap={6}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+              <XAxis
+                dataKey="name"
+                interval={0}
+                height={62}
+                axisLine={false}
+                tickLine={false}
+                tick={<WrappedXAxisTick />}
+              />
               <YAxis 
                 axisLine={false} 
                 tickLine={false} 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Supplier, PaymentTerm } from './types';
 import { useSuppliers } from './SuppliersContext';
@@ -13,9 +13,16 @@ import {
   CreditCard, 
   AlertCircle, 
   Tag, 
-  FileText
+  FileText,
+  ChevronDown,
+  Check,
+  Plus,
+  X,
+  Search,
+  Loader2,
 } from 'lucide-react';
 import { Select } from '@/components/pos/common';
+import { useGetPosCategories, useCreatePosCategory } from '@/hooks/queries/posProducts';
 
 interface AddSupplierModalProps {
   isOpen: boolean;
@@ -36,17 +43,6 @@ export function AddSupplierModal({ isOpen, onClose, supplierToEdit }: AddSupplie
   );
 }
 
-const AVAILABLE_CATEGORIES = [
-  'Coffee',
-  'Dairy & Milks',
-  'Syrups & Flavors',
-  'Equipment',
-  'Packaging',
-  'Bakery & Pastries',
-  'Maintenance',
-  'Teas & Beverages'
-];
-
 const PAYMENT_TERMS_OPTIONS: PaymentTerm[] = [
   'Due on Receipt',
   'Net 15',
@@ -65,6 +61,8 @@ function AddSupplierFormDialog({
   supplierToEdit?: Supplier | null;
 }) {
   const { addSupplier, updateSupplier } = useSuppliers();
+  const { data: posCategories = [], isLoading: isLoadingCategories } = useGetPosCategories();
+  const createPosCategory = useCreatePosCategory();
 
   const [name, setName] = useState(supplierToEdit?.name || '');
   const [code, setCode] = useState(supplierToEdit?.code || '');
@@ -80,8 +78,22 @@ function AddSupplierFormDialog({
   const [ifscOrSwift, setIfscOrSwift] = useState(supplierToEdit?.bankDetails?.ifscOrSwift || '');
   const [upiId, setUpiId] = useState(supplierToEdit?.bankDetails?.upiId || '');
   const [categoriesSupplied, setCategoriesSupplied] = useState<string[]>(
-    supplierToEdit?.categoriesSupplied || ['Coffee']
+    supplierToEdit?.categoriesSupplied || []
   );
+  const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
+  const [catSearch, setCatSearch] = useState('');
+  const [catError, setCatError] = useState<string | null>(null);
+  const catDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (catDropdownRef.current && !catDropdownRef.current.contains(event.target as Node)) {
+        setIsCatDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   const [status, setStatus] = useState<'Active' | 'Inactive'>(supplierToEdit?.status || 'Active');
   const [notes, setNotes] = useState(supplierToEdit?.notes || '');
 
@@ -89,12 +101,42 @@ function AddSupplierFormDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const toggleCategory = (cat: string) => {
-    if (categoriesSupplied.includes(cat)) {
-      if (categoriesSupplied.length > 1) {
-        setCategoriesSupplied(categoriesSupplied.filter(c => c !== cat));
-      }
-    } else {
-      setCategoriesSupplied([...categoriesSupplied, cat]);
+    setCategoriesSupplied(prev =>
+      prev.includes(cat) ? prev.filter(c => c !== cat) : [...prev, cat]
+    );
+  };
+
+  const trimmedCatSearch = catSearch.trim();
+  const categoryNames = Array.from(
+    new Set([
+      ...posCategories.map(c => c.name),
+      ...categoriesSupplied,
+    ])
+  );
+  const filteredCategories = categoryNames.filter(name =>
+    name.toLowerCase().includes(trimmedCatSearch.toLowerCase())
+  );
+  const hasExactCategoryMatch = categoryNames.some(
+    name => name.toLowerCase() === trimmedCatSearch.toLowerCase()
+  );
+
+  const handleCreateCategory = async () => {
+    if (!trimmedCatSearch || createPosCategory.isPending) return;
+    setCatError(null);
+    try {
+      const created = await createPosCategory.mutateAsync({
+        name: trimmedCatSearch,
+        is_active: true,
+      });
+      const createdName = created?.name || trimmedCatSearch;
+      setCategoriesSupplied(prev =>
+        prev.includes(createdName) ? prev : [...prev, createdName]
+      );
+      setCatSearch('');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to create category';
+      setCatError(message);
     }
   };
 
@@ -370,26 +412,142 @@ function AddSupplierFormDialog({
             <Tag size={14} className="text-[#159A1D]" />
             Supplied Catalog Categories <span className="text-rose-500">*</span>
           </h4>
-          <p className="text-xs text-slate-400 mb-3">Select the product lines this supplier distributes.</p>
-          <div className="flex flex-wrap gap-2">
-            {AVAILABLE_CATEGORIES.map(cat => {
-              const isSelected = categoriesSupplied.includes(cat);
-              return (
-                <button
-                  type="button"
-                  key={cat}
-                  onClick={() => toggleCategory(cat)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-all ${
-                    isSelected
-                      ? 'bg-[#159A1D]/10 text-[#159A1D] border-[#159A1D] font-semibold'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
+          <p className="text-xs text-slate-400 mb-3">
+            Select from catalog categories or add a new category directly to your catalog.
+          </p>
+
+          <div ref={catDropdownRef} className="relative">
+            {/* Dropdown Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsCatDropdownOpen(prev => !prev)}
+              className={`w-full min-h-[42px] px-3 py-2 text-left text-sm bg-white border rounded-lg flex items-center justify-between gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 ${
+                formErrors.categoriesSupplied
+                  ? 'border-rose-400 bg-rose-50/30'
+                  : isCatDropdownOpen
+                  ? 'border-[#159A1D]'
+                  : 'border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                {categoriesSupplied.length === 0 ? (
+                  <span className="text-slate-400 text-sm">Select catalog categories...</span>
+                ) : (
+                  categoriesSupplied.map(cat => (
+                    <span
+                      key={cat}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md bg-[#159A1D]/10 text-[#159A1D] border border-[#159A1D]/20"
+                    >
+                      {cat}
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Remove ${cat}`}
+                        onClick={e => {
+                          e.stopPropagation();
+                          toggleCategory(cat);
+                        }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleCategory(cat);
+                          }
+                        }}
+                        className="hover:text-emerald-900 cursor-pointer"
+                      >
+                        <X size={12} />
+                      </span>
+                    </span>
+                  ))
+                )}
+              </div>
+              <ChevronDown
+                size={16}
+                className={`text-slate-400 shrink-0 transition-transform ${
+                  isCatDropdownOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {/* Dropdown Menu */}
+            {isCatDropdownOpen && (
+              <div className="absolute z-30 mt-1.5 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+                <div className="p-2 border-b border-slate-100">
+                  <div className="relative">
+                    <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={catSearch}
+                      onChange={e => {
+                        setCatSearch(e.target.value);
+                        if (catError) setCatError(null);
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' && trimmedCatSearch && !hasExactCategoryMatch) {
+                          e.preventDefault();
+                          handleCreateCategory();
+                        }
+                      }}
+                      placeholder="Search or type new category (e.g. Mobile Cover)..."
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:bg-white"
+                      autoFocus
+                    />
+                  </div>
+                  {catError && <p className="text-[11px] text-rose-500 mt-1 px-1">{catError}</p>}
+                </div>
+
+                <div className="max-h-52 overflow-y-auto py-1">
+                  {isLoadingCategories ? (
+                    <div className="px-3 py-4 text-xs text-slate-400 flex items-center justify-center gap-2">
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Loading categories...</span>
+                    </div>
+                  ) : filteredCategories.length === 0 && !trimmedCatSearch ? (
+                    <div className="px-3 py-3 text-xs text-slate-400 text-center">
+                      No catalog categories yet. Type above to add one.
+                    </div>
+                  ) : (
+                    filteredCategories.map(cat => {
+                      const isSelected = categoriesSupplied.includes(cat);
+                      return (
+                        <button
+                          type="button"
+                          key={cat}
+                          onClick={() => toggleCategory(cat)}
+                          className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition-colors ${
+                            isSelected
+                              ? 'bg-[#159A1D]/5 text-[#159A1D] font-semibold'
+                              : 'text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span>{cat}</span>
+                          {isSelected && <Check size={14} className="text-[#159A1D]" />}
+                        </button>
+                      );
+                    })
+                  )}
+
+                  {trimmedCatSearch && !hasExactCategoryMatch && (
+                    <button
+                      type="button"
+                      disabled={createPosCategory.isPending}
+                      onClick={handleCreateCategory}
+                      className="w-full px-3 py-2 text-left text-xs font-semibold text-[#159A1D] bg-emerald-50/60 hover:bg-emerald-50 border-t border-slate-100 flex items-center gap-2 disabled:opacity-50"
+                    >
+                      {createPosCategory.isPending ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Plus size={14} />
+                      )}
+                      <span>Add &ldquo;{trimmedCatSearch}&rdquo;</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
+
           {formErrors.categoriesSupplied && (
             <p className="text-xs text-rose-500 mt-1">{formErrors.categoriesSupplied}</p>
           )}

@@ -50,7 +50,7 @@ const DATE_PRESETS: Array<{ id: DateRangePreset; label: string }> = [
 export default function PosReportsManager() {
   const { setHeaderData } = useAppData();
   const [activeTab, setActiveTab] = useQueryTab<ReportTab>('tab', 'sales_summary', VALID_REPORT_TABS);
-  const [dateRange, setDateRange] = useState<DateRangePreset>('30days');
+  const [dateRange, setDateRange] = useState<DateRangePreset>('today');
 
   useEffect(() => {
     setHeaderData(

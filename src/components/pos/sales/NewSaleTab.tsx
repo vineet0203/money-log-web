@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { 
   ScanBarcode, 
   Plus, 
+  Minus, 
   CreditCard, 
   Banknote, 
   User, 
@@ -680,20 +681,40 @@ export default function NewSaleTab() {
                               ${Number(v.selling_price).toFixed(2)}
                             </span>
 
-                            <button
-                              type="button"
-                              disabled={isOutOfStock}
-                              onClick={() => addVariantToCart(group.product, v)}
-                              className="px-3 py-1.5 bg-[#159A1D] hover:bg-[#128218] text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                              <Plus size={14} />
-                              <span>Add</span>
-                              {inCart && inCart.qty > 0 && (
-                                <span className="bg-white/30 text-white px-1.5 py-0.2 rounded-full text-[10px] font-bold leading-none min-w-[16px] text-center">
+                            {inCart && inCart.qty > 0 ? (
+                              <div className="inline-flex items-center bg-[#159A1D] text-white rounded-lg shadow-xs overflow-hidden">
+                                <button
+                                  type="button"
+                                  onClick={() => v.id && updateQty(v.id, -1)}
+                                  aria-label={`Decrease quantity of ${v.title}`}
+                                  className="px-2.5 py-1.5 hover:bg-[#128218] transition-colors inline-flex items-center justify-center"
+                                >
+                                  <Minus size={14} />
+                                </button>
+                                <span className="px-1.5 text-xs font-bold tabular-nums min-w-[22px] text-center select-none">
                                   {inCart.qty}
                                 </span>
-                              )}
-                            </button>
+                                <button
+                                  type="button"
+                                  disabled={isOutOfStock}
+                                  onClick={() => addVariantToCart(group.product, v)}
+                                  aria-label={`Increase quantity of ${v.title}`}
+                                  className="px-2.5 py-1.5 hover:bg-[#128218] transition-colors inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+                                >
+                                  <Plus size={14} />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isOutOfStock}
+                                onClick={() => addVariantToCart(group.product, v)}
+                                className="px-3 py-1.5 bg-[#159A1D] hover:bg-[#128218] text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                <Plus size={14} />
+                                <span>Add</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       );

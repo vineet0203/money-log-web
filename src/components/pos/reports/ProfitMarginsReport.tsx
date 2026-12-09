@@ -56,28 +56,28 @@ export function ProfitMarginsReport({ dateRange = '30days' }: ProfitMarginsRepor
         <PosStatCard
           title="Gross Revenue"
           value={`$${data.grossRevenue.toLocaleString()}`}
-          subtitle="Total cashier intake"
+          subtitle="Total sales intake before costs"
           color="slate"
         />
 
         <PosStatCard
           title="Cost of Goods (COGS)"
-          value={`-$${data.totalCogs.toLocaleString()}`}
-          subtitle="Wholesale inventory costs"
+          value={`$${data.totalCogs.toLocaleString()}`}
+          subtitle="Wholesale cost deducted from revenue"
           color="slate"
         />
 
         <PosStatCard
           title="Gross Profit"
           value={`$${data.grossProfit.toLocaleString()}`}
-          subtitle={`${data.grossMarginPercent}% Margin`}
+          subtitle={`${data.grossMarginPercent}% Margin (Revenue − COGS)`}
           color="green"
         />
 
         <PosStatCard
           title="Net Operating Profit"
           value={`$${data.netOperatingProfit.toLocaleString()}`}
-          subtitle={`${data.netMarginPercent}% Net Margin after OPEX`}
+          subtitle={`${data.netMarginPercent}% Net Margin (after $${data.operatingExpenses.toLocaleString()} OPEX)`}
           color="blue"
         />
       </div>

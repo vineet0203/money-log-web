@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api',
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001/api',
   withCredentials: true,
   headers: {
     'x-client-type': 'web',
@@ -71,7 +71,7 @@ export function logoutUser(reason?: string) {
   }
 
   // 3. Inform backend to clear HttpOnly cookies (best effort)
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001/api';
   axios.post(`${apiUrl}/auth/clear-cookies`, {}, { withCredentials: true }).catch(() => {});
 
   // 4. Redirect with clear=1 to instruct Next.js middleware to delete cookies and render /login

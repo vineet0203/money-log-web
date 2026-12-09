@@ -134,7 +134,7 @@ export function ImportExportTab({ onImportComplete }: ImportExportTabProps) {
           const variantTitle = variantIdx !== -1 ? rawCols[variantIdx] || 'Standard' : 'Standard';
           const productSku = skuIdx !== -1 ? rawCols[skuIdx] || `SKU-IMP-${i}` : `SKU-IMP-${i}`;
           const barcode = barcodeIdx !== -1 ? rawCols[barcodeIdx] : '';
-          const category = categoryIdx !== -1 ? rawCols[categoryIdx] || 'Coffee & Beans' : 'Coffee & Beans';
+          const category = categoryIdx !== -1 ? rawCols[categoryIdx] || 'General' : 'General';
           const brand = brandIdx !== -1 ? rawCols[brandIdx] || 'Generic' : 'Generic';
           const cost = costPriceIdx !== -1 ? parseFloat(rawCols[costPriceIdx]) || 10 : 10;
           const itemMrp = mrpIdx !== -1 ? parseFloat(rawCols[mrpIdx]) || 20 : 20;
