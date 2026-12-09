@@ -96,6 +96,7 @@ export default function SalesHistoryTab() {
       cashierName: orderDetails.receipt_config?.cashierName || receiptSettings.cashierName || undefined,
       customerName: orderDetails.customer_name || 'Walk-in Customer',
       customerPhone: orderDetails.customer_phone,
+      customerEmail: orderDetails.customer_email,
       items: (orderDetails.items || []).map((it) => ({
         id: it.id,
         name: it.item_name,

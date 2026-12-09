@@ -6,6 +6,7 @@ import {
   QrCode, 
   User, 
   Phone, 
+  Mail,
   Clock, 
   Terminal, 
   Plus, 
@@ -36,6 +37,7 @@ export interface PosReceiptData {
   cashierName?: string;
   customerName?: string;
   customerPhone?: string | null;
+  customerEmail?: string | null;
   items: PosReceiptLineItem[];
   subtotal: number;
   discountTotal?: number;
@@ -264,14 +266,61 @@ export function PosReceipt({
               </div>
 
               {/* Customer Number / Phone Display */}
-              {data.customerPhone && (
-                <div className="flex justify-between items-center text-[9.5px]">
+              {isInteractive && onEditCustomer ? (
+                <div className={`flex justify-between items-center text-[9.5px] ${!data.customerPhone ? 'no-print' : ''}`}>
                   <span className="text-slate-400">Phone:</span>
-                  <span className="font-mono text-slate-700 flex items-center gap-1">
-                    <Phone size={9} className="text-slate-400 no-print" />
-                    <span>{data.customerPhone}</span>
-                  </span>
+                  <button
+                    type="button"
+                    onClick={onEditCustomer}
+                    className={`hover:underline flex items-center gap-1 group no-print ${
+                      data.customerPhone ? 'font-mono font-medium text-[#159A1D]' : 'font-mono text-slate-400 italic'
+                    }`}
+                    title="Click to edit customer phone"
+                  >
+                    <Phone size={9} />
+                    <span>{data.customerPhone || '+00 000 000 0000'}</span>
+                    <Edit2 size={9} className="opacity-70 group-hover:opacity-100" />
+                  </button>
                 </div>
+              ) : (
+                data.customerPhone && (
+                  <div className="flex justify-between items-center text-[9.5px]">
+                    <span className="text-slate-400">Phone:</span>
+                    <span className="font-mono text-slate-700 flex items-center gap-1">
+                      <Phone size={9} className="text-slate-400 no-print" />
+                      <span>{data.customerPhone}</span>
+                    </span>
+                  </div>
+                )
+              )}
+
+              {/* Customer Email Display */}
+              {isInteractive && onEditCustomer ? (
+                <div className={`flex justify-between items-center text-[9.5px] ${!data.customerEmail ? 'no-print' : ''}`}>
+                  <span className="text-slate-400">Email:</span>
+                  <button
+                    type="button"
+                    onClick={onEditCustomer}
+                    className={`hover:underline flex items-center gap-1 group max-w-[190px] no-print ${
+                      data.customerEmail ? 'font-medium text-[#159A1D]' : 'text-slate-400 italic'
+                    }`}
+                    title="Click to edit customer email"
+                  >
+                    <Mail size={9} className="shrink-0" />
+                    <span className="truncate">{data.customerEmail || 'example@gmail.com'}</span>
+                    <Edit2 size={9} className="shrink-0 opacity-70 group-hover:opacity-100" />
+                  </button>
+                </div>
+              ) : (
+                data.customerEmail && (
+                  <div className="flex justify-between items-center text-[9.5px]">
+                    <span className="text-slate-400">Email:</span>
+                    <span className="text-slate-700 flex items-center gap-1 truncate max-w-[180px]">
+                      <Mail size={9} className="text-slate-400 shrink-0 no-print" />
+                      <span className="truncate">{data.customerEmail}</span>
+                    </span>
+                  </div>
+                )
               )}
             </div>
           )}

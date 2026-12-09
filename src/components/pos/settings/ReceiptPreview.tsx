@@ -12,6 +12,8 @@ interface ReceiptPreviewProps {
   className?: string;
   sampleItems?: Array<{ name: string; qty: number; price: number }>;
   customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
   receiptNumber?: string;
   subtotal?: number;
   tax?: number;
@@ -28,6 +30,8 @@ export function ReceiptPreview({
     { name: 'Sample Item B', qty: 2, price: 5.00 },
   ],
   customerName = 'Sample Customer',
+  customerPhone = '+00 000 000 0000',
+  customerEmail = 'example@gmail.com',
   receiptNumber = '#SAMPLE-001',
   subtotal,
   tax,
@@ -65,6 +69,8 @@ export function ReceiptPreview({
     registerLabel: 'Terminal #01 (Active)',
     cashierName: effectiveCashier,
     customerName,
+    customerPhone,
+    customerEmail,
     items: sampleItems.map((item, idx) => ({
       id: idx,
       name: item.name,

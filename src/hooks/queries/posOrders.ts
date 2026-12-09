@@ -17,6 +17,7 @@ export interface PosOrderItemPayload {
 export interface CreatePosOrderPayload {
   customer_name?: string;
   customer_phone?: string;
+  customer_email?: string;
   register_label?: string;
   subtotal: number;
   discount_total?: number;
@@ -36,6 +37,7 @@ export interface PosOrder {
   register_label: string;
   customer_name: string;
   customer_phone: string | null;
+  customer_email?: string | null;
   subtotal: number;
   discount_total: number;
   tax_total: number;

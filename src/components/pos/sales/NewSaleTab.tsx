@@ -17,7 +17,21 @@ import {
   Sparkles,
   Barcode,
   Phone,
+  Mail,
+  Receipt,
 } from 'lucide-react';
+
+const WhatsAppIcon = ({ size = 14 }: { size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.391c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.656-3.109-1.344-5.141-4.484-5.297-4.688-.156-.203-1.266-1.688-1.266-3.219s.797-2.281 1.078-2.594c.281-.313.625-.391.828-.391.203 0 .422.016.609.016.188 0 .453-.078.703.531.266.625.891 2.188.969 2.344.078.156.125.344.031.547-.109.203-.156.344-.313.516-.156.188-.328.406-.469.547-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.078.188-.203.797-.922 1.016-1.234.219-.313.422-.266.719-.156.297.109 1.875.891 2.188 1.047.313.156.531.234.609.359.078.125.078.734-.172 1.438z" />
+  </svg>
+);
 import { usePosSettings } from '@/components/pos/settings/PosSettingsContext';
 import { PosSearchInput, PosReceipt, PosReceiptData, printThermalReceipt } from '@/components/pos/common';
 import { Button } from '@/components/ui/button';
@@ -60,6 +74,7 @@ export default function NewSaleTab() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [customerName, setCustomerName] = useState('Walk-in Customer');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [selectedTender, setSelectedTender] = useState<'Cash' | 'Card' | 'UPI'>('Cash');
 
   // Scanner modal state
@@ -342,14 +357,37 @@ export default function NewSaleTab() {
     ? subtotal
     : subtotal + taxAmount;
 
+  // Build shareable text summary for WhatsApp / Email
+  const buildReceiptShareText = (order?: PosOrder | null) => {
+    const storeName = receiptSettings.storeName || 'moneylog POS';
+    const orderNo = order?.order_number || '#SALE';
+    const lines = [
+      `*${storeName}*`,
+      `Receipt: ${orderNo}`,
+      `Customer: ${order?.customer_name || customerName.trim() || 'Walk-in Customer'}`,
+      `Payment: ${order?.payment?.payment_mode || order?.payment_mode || selectedTender}`,
+      '---',
+      ...cart.map(
+        item =>
+          `${item.productName}${item.variantTitle && item.variantTitle !== 'Default' && item.variantTitle !== 'Standard' ? ` (${item.variantTitle})` : ''} x${item.qty} - ${currencySymbol}${(item.unitPrice * item.qty).toFixed(2)}`
+      ),
+      '---',
+      `Subtotal: ${currencySymbol}${subtotal.toFixed(2)}`,
+      ...(taxAmount > 0 ? [`Tax: ${currencySymbol}${taxAmount.toFixed(2)}`] : []),
+      `*Total Paid: ${currencySymbol}${grandTotal.toFixed(2)}*`,
+    ];
+    return lines.join('\n');
+  };
+
   // Complete Order & Checkout
-  const handleCheckout = async () => {
+  const handleCheckout = async (afterAction: 'default' | 'print' | 'whatsapp' | 'email' = 'default') => {
     if (cart.length === 0) return;
 
     try {
       const payload: CreatePosOrderPayload = {
         customer_name: customerName.trim() || 'Walk-in Customer',
         customer_phone: customerPhone.trim() || undefined,
+        customer_email: customerEmail.trim() || undefined,
         register_label: 'Terminal #01',
         subtotal: Number(subtotal.toFixed(2)),
         discount_total: 0.0,
@@ -376,15 +414,25 @@ export default function NewSaleTab() {
       };
 
       const result = await createOrderMutation.mutateAsync(payload);
-      setCompletedOrder(result);
-      setIsCheckoutModalOpen(false);
-      enqueueSnackbar(`Order #${result.order_number || ''} completed successfully!`, { variant: 'success' });
 
-      if (receiptSettings.autoPrintReceipt) {
-        setTimeout(() => {
-          printThermalReceipt('pos-completed-receipt');
-        }, 500);
+      if (afterAction === 'print' || receiptSettings.autoPrintReceipt) {
+        printThermalReceipt('pos-thermal-receipt');
+      } else if (afterAction === 'whatsapp') {
+        const digits = customerPhone.replace(/[^\d]/g, '');
+        const text = encodeURIComponent(buildReceiptShareText(result));
+        const waUrl = digits ? `https://wa.me/${digits}?text=${text}` : `https://wa.me/?text=${text}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+      } else if (afterAction === 'email') {
+        const to = encodeURIComponent(customerEmail.trim());
+        const subject = encodeURIComponent(
+          `${receiptSettings.storeName || 'Receipt'} - Order #${result.order_number || ''}`
+        );
+        const body = encodeURIComponent(buildReceiptShareText(result));
+        window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
       }
+
+      handleStartNextSale();
+      enqueueSnackbar(`Order #${result.order_number || ''} completed successfully!`, { variant: 'success' });
     } catch (err: unknown) {
       console.error('Checkout failed:', err);
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
@@ -397,6 +445,7 @@ export default function NewSaleTab() {
     clearCart();
     setCustomerName('Walk-in Customer');
     setCustomerPhone('');
+    setCustomerEmail('');
     setIsCheckoutModalOpen(false);
   };
 
@@ -409,6 +458,7 @@ export default function NewSaleTab() {
     cashierName: effectiveCashier,
     customerName,
     customerPhone: customerPhone || null,
+    customerEmail: customerEmail || null,
     items: cart.map(item => ({
       id: item.variantId,
       name: item.productName,
@@ -434,6 +484,7 @@ export default function NewSaleTab() {
   }), [
     customerName,
     customerPhone,
+    customerEmail,
     cart,
     subtotal,
     taxAmount,
@@ -455,6 +506,7 @@ export default function NewSaleTab() {
       cashierName: completedOrder.receipt_config?.cashierName || effectiveCashier,
       customerName: completedOrder.customer_name || 'Walk-in Customer',
       customerPhone: completedOrder.customer_phone || customerPhone || null,
+      customerEmail: completedOrder.customer_email || customerEmail || null,
       items: (completedOrder.items || []).map(item => ({
         id: item.id,
         name: item.item_name,
@@ -470,7 +522,7 @@ export default function NewSaleTab() {
       paymentMode: completedOrder.payment?.payment_mode || completedOrder.payment_mode || selectedTender,
       paymentReference: completedOrder.payment?.reference_number || undefined,
     };
-  }, [completedOrder, customerPhone, selectedTender, effectiveCashier]);
+  }, [completedOrder, customerPhone, customerEmail, selectedTender, effectiveCashier]);
 
   // Full address format for receipt
   const fullAddress = [
@@ -950,14 +1002,27 @@ export default function NewSaleTab() {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Customer Mobile / Phone Number
+              Customer Mobile / Phone Number <span className="text-slate-400 font-normal">(Optional)</span>
             </label>
             <input
               type="tel"
-              placeholder="e.g. +1 555-0199 or 9876543210"
+              placeholder="+00 000 000 0000"
               value={customerPhone}
               onChange={e => setCustomerPhone(e.target.value)}
               className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Customer Email <span className="text-slate-400 font-normal">(Optional)</span>
+            </label>
+            <input
+              type="email"
+              placeholder="example@gmail.com"
+              value={customerEmail}
+              onChange={e => setCustomerEmail(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D]"
             />
             <p className="text-[11px] text-slate-400 mt-1">
               Saved in sales order record and printed on customer receipt.
@@ -984,18 +1049,23 @@ export default function NewSaleTab() {
         isOpen={isCheckoutModalOpen}
         onClose={() => setIsCheckoutModalOpen(false)}
         title="Confirm Sale & Customer Details"
-        cancelText="Back to Ticket"
+        maxWidth="max-w-lg"
+        hideFooter={true}
       >
         <div className="space-y-4 pt-1">
           {/* Customer Details Box */}
-          <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+          <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/90 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
                 Customer Information
               </span>
               <button
                 type="button"
-                onClick={() => setCustomerName('Walk-in Customer')}
+                onClick={() => {
+                  setCustomerName('Walk-in Customer');
+                  setCustomerPhone('');
+                  setCustomerEmail('');
+                }}
                 className="text-[11px] text-[#159A1D] hover:underline font-semibold"
               >
                 Reset to Walk-in
@@ -1013,63 +1083,145 @@ export default function NewSaleTab() {
                   placeholder="e.g. John Doe or Walk-in Customer"
                   value={customerName}
                   onChange={e => setCustomerName(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D]"
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D]"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Customer Mobile / Phone Number
-              </label>
-              <div className="relative">
-                <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="tel"
-                  placeholder="e.g. +1 555-0199 or 9876543210"
-                  value={customerPhone}
-                  onChange={e => setCustomerPhone(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D]"
-                />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Mobile / Phone <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <div className="relative">
+                  <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="tel"
+                    placeholder="+00 000 000 0000"
+                    value={customerPhone}
+                    onChange={e => setCustomerPhone(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D]"
+                  />
+                </div>
               </div>
-              <p className="text-[10.5px] text-slate-400 mt-1">
-                Saved in sales order record and printed on customer receipt.
-              </p>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Email <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <div className="relative">
+                  <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="email"
+                    placeholder="example@gmail.com"
+                    value={customerEmail}
+                    onChange={e => setCustomerEmail(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D]"
+                  />
+                </div>
+              </div>
             </div>
+
+            <p className="text-[11px] text-slate-400">
+              Saved in sales order record and printed on customer receipt.
+            </p>
           </div>
 
           {/* Payment & Amount Confirmation */}
-          <div className="p-3.5 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-2 text-xs">
+          <div className="p-4 bg-gradient-to-br from-emerald-50/80 to-slate-50 rounded-2xl border border-emerald-200/70 shadow-2xs space-y-2.5 text-xs">
             <div className="flex justify-between items-center text-slate-600">
-              <span>Items in ticket:</span>
-              <span className="font-bold text-slate-800">{totalItemsCount} units</span>
+              <span className="inline-flex items-center gap-2 font-medium">
+                <ShoppingBag size={14} className="text-slate-400" />
+                <span>Items in ticket</span>
+              </span>
+              <span className="font-bold text-slate-800 bg-white px-2 py-0.5 rounded-md border border-slate-200/80">
+                {totalItemsCount} {totalItemsCount === 1 ? 'unit' : 'units'}
+              </span>
             </div>
             <div className="flex justify-between items-center text-slate-600">
-              <span>Payment Tender:</span>
+              <span className="inline-flex items-center gap-2 font-medium">
+                {selectedTender === 'Cash' ? (
+                  <Banknote size={14} className="text-emerald-600" />
+                ) : selectedTender === 'UPI' ? (
+                  <Smartphone size={14} className="text-purple-600" />
+                ) : (
+                  <CreditCard size={14} className="text-blue-600" />
+                )}
+                <span>Payment Tender</span>
+              </span>
               <span className="font-bold text-slate-900">{selectedTender}</span>
             </div>
-            <div className="flex justify-between items-center pt-2 border-t border-emerald-200/80 font-bold text-sm">
-              <span className="text-slate-900">Total Payable:</span>
-              <span className="text-[#159A1D] font-mono text-base">{currencySymbol}{grandTotal.toFixed(2)}</span>
+            <div className="flex justify-between items-center pt-2.5 border-t border-emerald-200/80">
+              <span className="inline-flex items-center gap-2 font-bold text-sm text-slate-900">
+                <Receipt size={15} className="text-[#159A1D]" />
+                <span>Total Payable</span>
+              </span>
+              <span className="text-[#159A1D] font-mono font-extrabold text-lg tracking-tight">
+                {currencySymbol}{grandTotal.toFixed(2)}
+              </span>
             </div>
           </div>
 
-          {/* Modal Actions */}
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          {/* Secondary Quick Actions: Print & Send to WhatsApp / Email */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleCheckout('print')}
+              disabled={createOrderMutation.isPending}
+              className="gap-1.5 text-slate-700 font-semibold"
+            >
+              <Printer size={14} />
+              <span>Confirm & Print</span>
+            </Button>
+
+            {customerPhone.trim() && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCheckout('whatsapp')}
+                disabled={createOrderMutation.isPending}
+                className="gap-1.5 border-emerald-200 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-100/70 font-semibold"
+              >
+                <WhatsAppIcon size={14} />
+                <span>Confirm & Send WhatsApp</span>
+              </Button>
+            )}
+
+            {customerEmail.trim() && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCheckout('email')}
+                disabled={createOrderMutation.isPending}
+                className="gap-1.5 border-blue-200 bg-blue-50/60 text-blue-700 hover:bg-blue-100/70 font-semibold"
+              >
+                <Mail size={14} />
+                <span>Confirm & Send Email</span>
+              </Button>
+            )}
+          </div>
+
+          {/* Primary Modal Footer */}
+          <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setIsCheckoutModalOpen(false)}
+              disabled={createOrderMutation.isPending}
             >
               Cancel
             </Button>
             <Button
               type="button"
               size="sm"
-              onClick={handleCheckout}
+              onClick={() => handleCheckout('default')}
               disabled={createOrderMutation.isPending}
-              className="gap-1.5 font-bold"
+              className="gap-1.5 font-bold px-4"
             >
               {createOrderMutation.isPending ? (
                 <>
@@ -1079,7 +1231,7 @@ export default function NewSaleTab() {
               ) : (
                 <>
                   <Check size={15} />
-                  <span>Confirm & Complete Sale (${grandTotal.toFixed(2)})</span>
+                  <span>Confirm & Complete Sale ({currencySymbol}{grandTotal.toFixed(2)})</span>
                 </>
               )}
             </Button>
@@ -1116,8 +1268,13 @@ export default function NewSaleTab() {
                 {completedOrder?.customer_name}
               </span>
               {completedOrder?.customer_phone && (
-                <span className="font-mono text-slate-500 text-[10.5px]">
+                <span className="font-mono text-slate-500 text-[10.5px] block">
                   {completedOrder.customer_phone}
+                </span>
+              )}
+              {completedOrder?.customer_email && (
+                <span className="text-slate-500 text-[10.5px] block truncate">
+                  {completedOrder.customer_email}
                 </span>
               )}
             </div>
