@@ -4,7 +4,10 @@
  * preventing browser modals, dark backdrops, or page backgrounds from polluting the printout.
  */
 
-export function printThermalReceipt(elementId: string = 'pos-thermal-receipt') {
+export function printThermalReceipt(
+  elementId: string = 'pos-thermal-receipt',
+  paperWidth: '80mm' | '58mm' = '80mm'
+) {
   if (typeof window === 'undefined') return;
 
   const sourceEl = document.getElementById(elementId);
@@ -27,7 +30,7 @@ export function printThermalReceipt(elementId: string = 'pos-thermal-receipt') {
   iframe.style.position = 'fixed';
   iframe.style.left = '-9999px';
   iframe.style.top = '-9999px';
-  iframe.style.width = '80mm';
+  iframe.style.width = paperWidth;
   iframe.style.height = '1200px';
   iframe.style.border = '0';
   iframe.style.opacity = '1';
@@ -103,7 +106,7 @@ export function printThermalReceipt(elementId: string = 'pos-thermal-receipt') {
         ${styleElements}
         <style>
           @page {
-            size: 80mm auto;
+            size: ${paperWidth} auto;
             margin: 0mm;
           }
           *, *::before, *::after {
@@ -133,7 +136,7 @@ export function printThermalReceipt(elementId: string = 'pos-thermal-receipt') {
             border-radius: 0 !important;
             margin: 0 auto !important;
             width: 100% !important;
-            max-width: 80mm !important;
+            max-width: ${paperWidth} !important;
             padding: 2px !important;
             background: #ffffff !important;
             color: #000000 !important;

@@ -6,6 +6,7 @@ import { Printer } from 'lucide-react';
 import { PosReceipt, PosReceiptData } from '@/components/pos/common/PosReceipt';
 import { printThermalReceipt } from '@/lib/posPrint';
 import { useGetProfile } from '@/hooks/queries/user';
+import { useGetPosProducts } from '@/hooks/queries/posProducts';
 
 interface ReceiptPreviewProps {
   settings: PosReceiptSettings;
@@ -26,13 +27,13 @@ export function ReceiptPreview({
   settings,
   className = '',
   sampleItems = [
-    { name: 'Sample Item A', qty: 1, price: 15.00 },
-    { name: 'Sample Item B', qty: 2, price: 5.00 },
+    { name: 'Wireless Barcode Scanner', qty: 1, price: 45.00 },
+    { name: 'Thermal Paper Roll (80mm)', qty: 2, price: 6.50 },
   ],
-  customerName = 'Sample Customer',
+  customerName = 'Walk-in Customer',
   customerPhone = '+00 000 000 0000',
   customerEmail = 'example@gmail.com',
-  receiptNumber = '#SAMPLE-001',
+  receiptNumber = '#INV-10001',
   subtotal,
   tax,
   total,
@@ -40,15 +41,37 @@ export function ReceiptPreview({
   mode = 'interactive',
 }: ReceiptPreviewProps) {
   const { data: profile } = useGetProfile();
+  const { data: productsRes } = useGetPosProducts({ limit: 3, status: 'active' });
   const effectiveCashier = settings.cashierName?.trim() || profile?.name?.trim() || profile?.email || 'Store Staff';
 
   const [paperWidth, setPaperWidth] = useState<'80mm' | '58mm'>(
     settings.paperSize === '58mm' ? '58mm' : '80mm'
   );
 
+  const resolvedItems = React.useMemo(() => {
+    const catalog = productsRes?.data || [];
+    if (catalog.length > 0) {
+      const picked: Array<{ name: string; qty: number; price: number }> = [];
+      for (const product of catalog) {
+        const v = product.variants?.[0];
+        if (!v) continue;
+        const variantSuffix =
+          v.title && v.title !== 'Default' && v.title !== 'Standard' ? ` (${v.title})` : '';
+        picked.push({
+          name: `${product.name}${variantSuffix}`,
+          qty: picked.length === 0 ? 1 : 2,
+          price: Number(v.selling_price || 0),
+        });
+        if (picked.length >= 2) break;
+      }
+      if (picked.length > 0) return picked;
+    }
+    return sampleItems;
+  }, [productsRes?.data, sampleItems]);
+
   const calculatedSubtotal = subtotal !== undefined 
     ? subtotal 
-    : sampleItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
+    : resolvedItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
   
   const taxes = settings.taxes && settings.taxes.length > 0
     ? settings.taxes
@@ -71,7 +94,7 @@ export function ReceiptPreview({
     customerName,
     customerPhone,
     customerEmail,
-    items: sampleItems.map((item, idx) => ({
+    items: resolvedItems.map((item, idx) => ({
       id: idx,
       name: item.name,
       qty: item.qty,
@@ -80,6 +103,12 @@ export function ReceiptPreview({
     })),
     subtotal: calculatedSubtotal,
     taxTotal: calculatedTax,
+    taxes: taxes.map((t) => ({
+      id: t.id,
+      name: t.name,
+      percentage: t.percentage,
+      amount: (calculatedSubtotal * (Number(t.percentage) || 0)) / 100,
+    })),
     grandTotal: calculatedTotal,
     paymentMode: 'Cash',
     cashTendered: Math.ceil(calculatedTotal / 10) * 10,
@@ -87,7 +116,7 @@ export function ReceiptPreview({
   };
 
   const handlePrint = () => {
-    printThermalReceipt('pos-thermal-receipt');
+    printThermalReceipt('pos-thermal-receipt', paperWidth);
   };
 
   return (

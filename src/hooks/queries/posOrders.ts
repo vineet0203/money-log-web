@@ -25,6 +25,7 @@ export interface CreatePosOrderPayload {
   grand_total: number;
   notes?: string;
   payment_mode?: 'Cash' | 'Card' | 'UPI' | 'Bank Transfer' | 'Store Credit';
+  status?: 'pending' | 'completed';
   payment_amount?: number;
   payment_reference?: string;
   receipt_config?: Partial<PosReceiptSettings>;
@@ -42,7 +43,7 @@ export interface PosOrder {
   discount_total: number;
   tax_total: number;
   grand_total: number;
-  status: 'completed' | 'refunded' | 'partially_refunded' | 'exchanged' | 'voided';
+  status: 'pending' | 'completed' | 'refunded' | 'partially_refunded' | 'exchanged' | 'voided';
   notes: string | null;
   order_date: string;
   created_at: string;
@@ -140,5 +141,70 @@ export const useCreatePosOrder = () => {
       queryClient.invalidateQueries({ queryKey: POS_ORDERS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['pos', 'products'] });
     },
+  });
+};
+
+export const useMarkPosOrderPaid = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...payload
+    }: {
+      id: number;
+      payment_mode?: 'Cash' | 'Card' | 'UPI' | 'Bank Transfer' | 'Store Credit';
+      payment_amount?: number;
+      payment_reference?: string;
+    }) => {
+      const { data } = await api.post<{
+        success: boolean;
+        message: string;
+        data: PosOrder;
+      }>(`/pos/orders/${id}/mark-paid`, payload);
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: POS_ORDERS_QUERY_KEY });
+    },
+  });
+};
+
+export const useGetOrderReceiptHtml = (
+  orderId?: number | null,
+  paperWidth?: '80mm' | '58mm'
+) => {
+  return useQuery({
+    queryKey: [...POS_ORDERS_QUERY_KEY, 'receipt-html', orderId, paperWidth],
+    queryFn: async () => {
+      if (!orderId) return null;
+      const { data } = await api.get<{ success: boolean; html: string }>(
+        `/pos/orders/${orderId}/receipt/html`,
+        { params: paperWidth ? { paperWidth } : undefined }
+      );
+      return data.html;
+    },
+    enabled: Boolean(orderId),
+  });
+};
+
+export const usePreviewReceiptHtml = (
+  payload: {
+    data: Record<string, unknown>;
+    settings: Partial<PosReceiptSettings>;
+    paperWidth?: '80mm' | '58mm';
+  },
+  enabled = true
+) => {
+  return useQuery({
+    queryKey: [...POS_ORDERS_QUERY_KEY, 'receipt-preview-html', payload],
+    queryFn: async () => {
+      const { data } = await api.post<{ success: boolean; html: string }>(
+        '/pos/orders/receipt/preview-html',
+        payload
+      );
+      return data.html;
+    },
+    enabled,
+    placeholderData: (prev) => prev,
   });
 };

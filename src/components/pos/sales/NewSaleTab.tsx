@@ -36,7 +36,7 @@ import { usePosSettings } from '@/components/pos/settings/PosSettingsContext';
 import { PosSearchInput, PosReceipt, PosReceiptData, printThermalReceipt } from '@/components/pos/common';
 import { Button } from '@/components/ui/button';
 import { useGetInfinitePosProducts, useGetPosCategories, PosProduct, PosProductVariant } from '@/hooks/queries/posProducts';
-import { useCreatePosOrder, PosOrder, CreatePosOrderPayload } from '@/hooks/queries/posOrders';
+import { useCreatePosOrder, useMarkPosOrderPaid, PosOrder, CreatePosOrderPayload } from '@/hooks/queries/posOrders';
 import { useGetProfile } from '@/hooks/queries/user';
 import { useSnackbar } from 'notistack';
 
@@ -87,8 +87,10 @@ export default function NewSaleTab() {
   // Checkout confirmation modal (asks for customer & payment before checkout)
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
 
-  // Success / Receipt Modal
+  // Success / Pending Order State
   const [completedOrder, setCompletedOrder] = useState<PosOrder | null>(null);
+  const [pendingOrder, setPendingOrder] = useState<PosOrder | null>(null);
+  const markOrderPaidMutation = useMarkPosOrderPaid();
 
   // Debounce search query so backend pagination triggers smoothly
   useEffect(() => {
@@ -379,56 +381,97 @@ export default function NewSaleTab() {
     return lines.join('\n');
   };
 
-  // Complete Order & Checkout
-  const handleCheckout = async (afterAction: 'default' | 'print' | 'whatsapp' | 'email' = 'default') => {
-    if (cart.length === 0) return;
+  const buildOrderPayload = (status: 'pending' | 'completed'): CreatePosOrderPayload => ({
+    customer_name: customerName.trim() || 'Walk-in Customer',
+    customer_phone: customerPhone.trim() || undefined,
+    customer_email: customerEmail.trim() || undefined,
+    register_label: 'Terminal #01',
+    subtotal: Number(subtotal.toFixed(2)),
+    discount_total: 0.0,
+    tax_total: Number(taxAmount.toFixed(2)),
+    grand_total: Number(grandTotal.toFixed(2)),
+    payment_mode: selectedTender,
+    payment_amount: Number(grandTotal.toFixed(2)),
+    payment_reference: selectedTender === 'UPI' ? receiptSettings.upiId : undefined,
+    status,
+    receipt_config: {
+      ...receiptSettings,
+      cashierName: effectiveCashier,
+    },
+    items: cart.map(item => ({
+      variant_id: item.variantId,
+      item_name: `${item.productName}${item.variantTitle && item.variantTitle !== 'Default' && item.variantTitle !== 'Standard' ? ` (${item.variantTitle})` : ''}`,
+      sku: item.sku,
+      quantity: item.qty,
+      unit_price: item.unitPrice,
+      unit_cost: item.unitCost,
+      discount_amount: 0,
+      tax_amount: Number(((item.unitPrice * item.qty * totalTaxPercentage) / 100).toFixed(2)),
+      total_amount: Number((item.unitPrice * item.qty).toFixed(2)),
+    })),
+  });
+
+  // Pre-payment Print / Share: creates a pending order (so it gets a real INV-#), keeps modal open
+  const handleShareOrPrintPending = async (action: 'print' | 'whatsapp' | 'email') => {
+    if (cart.length === 0 || createOrderMutation.isPending || markOrderPaidMutation.isPending) return;
 
     try {
-      const payload: CreatePosOrderPayload = {
-        customer_name: customerName.trim() || 'Walk-in Customer',
-        customer_phone: customerPhone.trim() || undefined,
-        customer_email: customerEmail.trim() || undefined,
-        register_label: 'Terminal #01',
-        subtotal: Number(subtotal.toFixed(2)),
-        discount_total: 0.0,
-        tax_total: Number(taxAmount.toFixed(2)),
-        grand_total: Number(grandTotal.toFixed(2)),
-        payment_mode: selectedTender,
-        payment_amount: Number(grandTotal.toFixed(2)),
-        payment_reference: selectedTender === 'UPI' ? receiptSettings.upiId : undefined,
-        receipt_config: {
-          ...receiptSettings,
-          cashierName: effectiveCashier,
-        },
-        items: cart.map(item => ({
-          variant_id: item.variantId,
-          item_name: `${item.productName}${item.variantTitle && item.variantTitle !== 'Default' && item.variantTitle !== 'Standard' ? ` (${item.variantTitle})` : ''}`,
-          sku: item.sku,
-          quantity: item.qty,
-          unit_price: item.unitPrice,
-          unit_cost: item.unitCost,
-          discount_amount: 0,
-          tax_amount: Number(((item.unitPrice * item.qty * totalTaxPercentage) / 100).toFixed(2)),
-          total_amount: Number((item.unitPrice * item.qty).toFixed(2)),
-        })),
-      };
+      let targetOrder = pendingOrder;
+      if (!targetOrder) {
+        targetOrder = await createOrderMutation.mutateAsync(buildOrderPayload('pending'));
+        setPendingOrder(targetOrder);
+        enqueueSnackbar(`Order #${targetOrder.order_number} saved as Pending Payment`, {
+          variant: 'info',
+        });
+      }
 
-      const result = await createOrderMutation.mutateAsync(payload);
-
-      if (afterAction === 'print' || receiptSettings.autoPrintReceipt) {
-        printThermalReceipt('pos-thermal-receipt');
-      } else if (afterAction === 'whatsapp') {
+      if (action === 'print') {
+        printThermalReceipt(
+          'pos-thermal-receipt',
+          receiptSettings.paperSize === '58mm' ? '58mm' : '80mm'
+        );
+      } else if (action === 'whatsapp') {
         const digits = customerPhone.replace(/[^\d]/g, '');
-        const text = encodeURIComponent(buildReceiptShareText(result));
+        const text = encodeURIComponent(buildReceiptShareText(targetOrder));
         const waUrl = digits ? `https://wa.me/${digits}?text=${text}` : `https://wa.me/?text=${text}`;
         window.open(waUrl, '_blank', 'noopener,noreferrer');
-      } else if (afterAction === 'email') {
+      } else if (action === 'email') {
         const to = encodeURIComponent(customerEmail.trim());
         const subject = encodeURIComponent(
-          `${receiptSettings.storeName || 'Receipt'} - Order #${result.order_number || ''}`
+          `${receiptSettings.storeName || 'Receipt'} - Order #${targetOrder.order_number || ''}`
         );
-        const body = encodeURIComponent(buildReceiptShareText(result));
+        const body = encodeURIComponent(buildReceiptShareText(targetOrder));
         window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+      }
+    } catch (err: unknown) {
+      console.error('Failed to prepare pending receipt:', err);
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      enqueueSnackbar(msg || 'Failed to prepare receipt. Please try again.', { variant: 'error' });
+    }
+  };
+
+  // Final Payment Confirmation: marks pending order paid OR creates completed order directly
+  const handleCheckout = async () => {
+    if (cart.length === 0 || createOrderMutation.isPending || markOrderPaidMutation.isPending) return;
+
+    try {
+      let result: PosOrder;
+      if (pendingOrder) {
+        result = await markOrderPaidMutation.mutateAsync({
+          id: pendingOrder.id,
+          payment_mode: selectedTender,
+          payment_amount: Number(grandTotal.toFixed(2)),
+          payment_reference: selectedTender === 'UPI' ? receiptSettings.upiId : undefined,
+        });
+      } else {
+        result = await createOrderMutation.mutateAsync(buildOrderPayload('completed'));
+      }
+
+      if (receiptSettings.autoPrintReceipt) {
+        printThermalReceipt(
+          'pos-thermal-receipt',
+          receiptSettings.paperSize === '58mm' ? '58mm' : '80mm'
+        );
       }
 
       handleStartNextSale();
@@ -442,6 +485,7 @@ export default function NewSaleTab() {
 
   const handleStartNextSale = () => {
     setCompletedOrder(null);
+    setPendingOrder(null);
     clearCart();
     setCustomerName('Walk-in Customer');
     setCustomerPhone('');
@@ -451,7 +495,7 @@ export default function NewSaleTab() {
 
   // Structured Receipt Data for Current Sale
   const currentReceiptData: PosReceiptData = useMemo(() => ({
-    orderNumber: '#DRAFT-SALE',
+    orderNumber: pendingOrder?.order_number || '#DRAFT-SALE',
     title: 'Tax Invoice / Current Sale',
     date: new Date(),
     registerLabel: 'Terminal #01 (Active)',
@@ -493,6 +537,7 @@ export default function NewSaleTab() {
     selectedTender,
     receiptSettings.upiId,
     effectiveCashier,
+    pendingOrder?.order_number,
   ]);
 
   // Structured Receipt Data for Completed Sale
@@ -1162,18 +1207,27 @@ export default function NewSaleTab() {
             </div>
           </div>
 
-          {/* Secondary Quick Actions: Print & Send to WhatsApp / Email */}
+          {pendingOrder && (
+            <div className="px-3.5 py-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs">
+              <span className="font-bold text-amber-800">
+                Pending Payment • {pendingOrder.order_number}
+              </span>
+              <span className="text-amber-700 font-medium">Awaiting payment confirmation</span>
+            </div>
+          )}
+
+          {/* Secondary Quick Actions: Print & Send to WhatsApp / Email (Creates Pending Order, stays open) */}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => handleCheckout('print')}
-              disabled={createOrderMutation.isPending}
+              onClick={() => handleShareOrPrintPending('print')}
+              disabled={createOrderMutation.isPending || markOrderPaidMutation.isPending}
               className="gap-1.5 text-slate-700 font-semibold"
             >
               <Printer size={14} />
-              <span>Confirm & Print</span>
+              <span>Print Bill</span>
             </Button>
 
             {customerPhone.trim() && (
@@ -1181,12 +1235,12 @@ export default function NewSaleTab() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => handleCheckout('whatsapp')}
-                disabled={createOrderMutation.isPending}
+                onClick={() => handleShareOrPrintPending('whatsapp')}
+                disabled={createOrderMutation.isPending || markOrderPaidMutation.isPending}
                 className="gap-1.5 border-emerald-200 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-100/70 font-semibold"
               >
                 <WhatsAppIcon size={14} />
-                <span>Confirm & Send WhatsApp</span>
+                <span>Send WhatsApp</span>
               </Button>
             )}
 
@@ -1195,12 +1249,12 @@ export default function NewSaleTab() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => handleCheckout('email')}
-                disabled={createOrderMutation.isPending}
+                onClick={() => handleShareOrPrintPending('email')}
+                disabled={createOrderMutation.isPending || markOrderPaidMutation.isPending}
                 className="gap-1.5 border-blue-200 bg-blue-50/60 text-blue-700 hover:bg-blue-100/70 font-semibold"
               >
                 <Mail size={14} />
-                <span>Confirm & Send Email</span>
+                <span>Send Email</span>
               </Button>
             )}
           </div>
@@ -1212,18 +1266,18 @@ export default function NewSaleTab() {
               variant="outline"
               size="sm"
               onClick={() => setIsCheckoutModalOpen(false)}
-              disabled={createOrderMutation.isPending}
+              disabled={createOrderMutation.isPending || markOrderPaidMutation.isPending}
             >
               Cancel
             </Button>
             <Button
               type="button"
               size="sm"
-              onClick={() => handleCheckout('default')}
-              disabled={createOrderMutation.isPending}
+              onClick={handleCheckout}
+              disabled={createOrderMutation.isPending || markOrderPaidMutation.isPending}
               className="gap-1.5 font-bold px-4"
             >
-              {createOrderMutation.isPending ? (
+              {createOrderMutation.isPending || markOrderPaidMutation.isPending ? (
                 <>
                   <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   <span>Processing Sale...</span>

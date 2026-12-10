@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { 
   Printer, 
@@ -17,9 +17,9 @@ import {
   Plus
 } from 'lucide-react';
 import { DataTable, Column } from '@/components/ui/DataTable';
-import { PosSearchInput, PosStatusBadge, PosReceipt, PosReceiptData, printThermalReceipt } from '@/components/pos/common';
+import { PosSearchInput, PosStatusBadge, ReceiptHtmlFrame, PosReceiptData } from '@/components/pos/common';
 import { Button } from '@/components/ui/button';
-import { useGetPosOrders, useGetPosOrderById, PosOrder } from '@/hooks/queries/posOrders';
+import { useGetPosOrders, useGetPosOrderById, useGetOrderReceiptHtml, useMarkPosOrderPaid, PosOrder } from '@/hooks/queries/posOrders';
 import { useCheckReturnEligibility, useCreatePosReturn, useCreatePosExchange } from '@/hooks/queries/posReturns';
 import { useGetPosProducts, PosProduct, PosProductVariant } from '@/hooks/queries/posProducts';
 import { usePosSettings } from '@/components/pos/settings/PosSettingsContext';
@@ -34,6 +34,9 @@ export default function SalesHistoryTab() {
   
   // Modals state
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
+  const [markPaidTender, setMarkPaidTender] = useState<'Cash' | 'Card' | 'UPI'>('Cash');
+  const markOrderPaid = useMarkPosOrderPaid();
+  const receiptFrameRef = useRef<HTMLIFrameElement | null>(null);
   const [returnModalOrderId, setReturnModalOrderId] = useState<number | null>(null);
   const [exchangeModalOrderId, setExchangeModalOrderId] = useState<number | null>(null);
 
@@ -68,6 +71,7 @@ export default function SalesHistoryTab() {
 
   // Order Details for View Receipt modal
   const { data: orderDetails } = useGetPosOrderById(selectedOrderId || undefined);
+  const { data: receiptHtml, isLoading: isLoadingReceiptHtml } = useGetOrderReceiptHtml(selectedOrderId);
 
   // Order details & eligibility for Return modal
   const { data: returnOrderDetails, isLoading: isReturnOrderLoading } = useGetPosOrderById(returnModalOrderId || undefined);
@@ -481,12 +485,56 @@ export default function SalesHistoryTab() {
       >
         {receiptData ? (
           <div className="space-y-4">
-            <PosReceipt
-              data={receiptData}
-              mode="static"
-              id="pos-history-receipt"
-              settings={orderDetails?.receipt_config || receiptSettings}
+            <ReceiptHtmlFrame
+              html={receiptHtml}
+              isLoading={isLoadingReceiptHtml}
+              paperWidth={orderDetails?.receipt_config?.paperSize === '58mm' ? '58mm' : '80mm'}
+              iframeRef={receiptFrameRef}
             />
+
+            {/* Pending Payment Bar */}
+            {orderDetails?.status === 'pending' && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center justify-between gap-3 no-print">
+                <div className="text-xs">
+                  <p className="font-bold text-amber-900">Payment Pending</p>
+                  <p className="text-amber-700">Select payment method and mark this order as paid.</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={markPaidTender}
+                    onChange={(e) => setMarkPaidTender(e.target.value as 'Cash' | 'Card' | 'UPI')}
+                    className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-amber-300 rounded-lg text-slate-800"
+                  >
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Card</option>
+                    <option value="UPI">UPI</option>
+                  </select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={markOrderPaid.isPending}
+                    onClick={async () => {
+                      if (!selectedOrderId) return;
+                      try {
+                        await markOrderPaid.mutateAsync({
+                          id: selectedOrderId,
+                          payment_mode: markPaidTender,
+                          payment_amount: Number(orderDetails.grand_total || 0),
+                        });
+                        enqueueSnackbar(`Order ${orderDetails.order_number} marked as paid!`, {
+                          variant: 'success',
+                        });
+                      } catch {
+                        enqueueSnackbar('Failed to mark order as paid', { variant: 'error' });
+                      }
+                    }}
+                    className="gap-1.5 text-xs font-bold"
+                  >
+                    <span>{markOrderPaid.isPending ? 'Saving...' : 'Mark as Paid'}</span>
+                  </Button>
+                </div>
+              </div>
+            )}
 
             {/* Actions Bar */}
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 no-print flex-wrap">
@@ -495,7 +543,7 @@ export default function SalesHistoryTab() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={orderDetails?.status === 'refunded'}
+                  disabled={orderDetails?.status === 'refunded' || orderDetails?.status === 'pending'}
                   onClick={() => {
                     const id = selectedOrderId;
                     setSelectedOrderId(null);
@@ -512,7 +560,7 @@ export default function SalesHistoryTab() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={orderDetails?.status === 'refunded'}
+                  disabled={orderDetails?.status === 'refunded' || orderDetails?.status === 'pending'}
                   onClick={() => {
                     const id = selectedOrderId;
                     setSelectedOrderId(null);
@@ -531,7 +579,8 @@ export default function SalesHistoryTab() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => printThermalReceipt('pos-history-receipt')}
+                onClick={() => receiptFrameRef.current?.contentWindow?.print()}
+                disabled={!receiptHtml}
                 className="gap-1.5 text-slate-700 font-semibold text-xs"
               >
                 <Printer size={14} />

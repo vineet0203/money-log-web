@@ -231,29 +231,36 @@ export function PosDashboardView() {
           </div>
         </div>
 
-        {/* Metric 4: Inventory & Stock Alerts */}
+        {/* Metric 4: Inventory Overview */}
         <div className="bg-white rounded-xl p-4 sm:p-5 shadow-xs border border-slate-100 flex flex-col justify-between min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-400 uppercase tracking-wide truncate">Inventory Alerts</p>
-              <h2 className={`text-xl sm:text-2xl font-bold mt-1 truncate ${
-                (stats?.inventory?.lowStockCount ?? 0) > 0 ? 'text-amber-600' : 'text-slate-800'
-              }`}>
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wide truncate">Inventory</p>
+              <h2 className="text-xl sm:text-2xl font-bold mt-1 truncate text-slate-800">
                 {statsLoading ? (
                   <span className="inline-block w-24 h-7 bg-slate-200 animate-pulse rounded"></span>
                 ) : (
-                  `${stats?.inventory?.lowStockCount ?? 0} Items Low`
+                  `${stats?.inventory?.totalProducts ?? 0} Products`
                 )}
               </h2>
             </div>
             {!statsLoading && (
               <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
-                (stats?.inventory?.outOfStockCount ?? 0) > 0 ? 'text-rose-600 bg-rose-50' : 'text-emerald-700 bg-emerald-50'
+                (stats?.inventory?.outOfStockCount ?? 0) > 0
+                  ? 'text-rose-600 bg-rose-50'
+                  : (stats?.inventory?.lowStockCount ?? 0) > 0
+                  ? 'text-amber-700 bg-amber-50'
+                  : 'text-emerald-700 bg-emerald-50'
               }`}>
                 {(stats?.inventory?.outOfStockCount ?? 0) > 0 ? (
                   <>
                     <AlertCircle className="w-3 h-3 shrink-0" />
                     <span>{stats?.inventory?.outOfStockCount} Out</span>
+                  </>
+                ) : (stats?.inventory?.lowStockCount ?? 0) > 0 ? (
+                  <>
+                    <AlertCircle className="w-3 h-3 shrink-0" />
+                    <span>{stats?.inventory?.lowStockCount} Low</span>
                   </>
                 ) : (
                   <>
@@ -265,23 +272,17 @@ export function PosDashboardView() {
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-1 mt-4 pt-3 border-t border-slate-100">
-            <div className="flex flex-col min-w-0 border-r border-slate-100 pr-1.5">
-              <span className="text-[10px] text-slate-400 truncate">SKUs</span>
+          <div className="grid grid-cols-2 gap-1 mt-4 pt-3 border-t border-slate-100">
+            <div className="flex flex-col min-w-0 border-r border-slate-100 pr-2">
+              <span className="text-[10px] text-slate-400 truncate">Variants</span>
               <span className="text-xs font-semibold text-slate-800 truncate">
                 {statsLoading ? '...' : (stats?.inventory?.totalSkus ?? 0)}
               </span>
             </div>
-            <div className="flex flex-col min-w-0 border-r border-slate-100 px-1.5">
+            <div className="flex flex-col min-w-0 pl-2">
               <span className="text-[10px] text-slate-400 truncate">Asset Value</span>
               <span className="text-xs font-semibold text-slate-800 truncate">
                 {statsLoading ? '...' : formatCurr(stats?.inventory?.assetValue)}
-              </span>
-            </div>
-            <div className="flex flex-col min-w-0 pl-1.5">
-              <span className="text-[10px] text-slate-400 truncate">Reorders</span>
-              <span className="text-xs font-semibold text-amber-600 truncate">
-                {statsLoading ? '...' : (stats?.inventory?.reordersRequired ?? 0)}
               </span>
             </div>
           </div>

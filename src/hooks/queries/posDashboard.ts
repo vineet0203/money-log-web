@@ -30,6 +30,7 @@ export interface PosDashboardStats {
     digitalPercent: number;
   };
   inventory: {
+    totalProducts?: number;
     totalSkus: number;
     outOfStockCount: number;
     lowStockCount: number;
