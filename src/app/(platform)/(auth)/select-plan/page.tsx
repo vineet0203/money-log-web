@@ -161,9 +161,8 @@ function SelectPlanContent() {
 
         {/* Header */}
         <div className="flex flex-col items-center text-center space-y-3">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-2">
-            <Image src="/logo/logo.png" alt="moneylog" width={36} height={36} className="object-contain" />
-            <Image src="/logo/logo_text.png" alt="moneylog" width={120} height={30} className="object-contain" />
+          <Link href="/" className="inline-flex items-center mb-2">
+            <Image src="/logo/logo_with_tag.png" alt="moneylog" width={200} height={50} className="h-12 w-auto object-contain" />
           </Link>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#159A1D] border border-emerald-200/70 text-xs font-semibold">
             <Sparkles size={13} />

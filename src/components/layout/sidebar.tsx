@@ -143,9 +143,8 @@ export function Sidebar() {
     <>
       {/* Mobile Top Header (Visible only on mobile) */}
       <div className="md:hidden flex items-center justify-between p-4 px-6 bg-[#0F172A] text-white flex-shrink-0 z-30">
-        <div className="flex items-center gap-2">
-          <Image src="/logo/logo.png" alt="moneylog Logo" width={32} height={32} className="object-contain flex-shrink-0" />
-          <Image src="/logo/logo_text.png" alt="moneylog" width={110} height={28} className="object-contain" />
+        <div className="flex items-center">
+          <Image src="/logo/logo_with_tag.png" alt="moneylog" width={160} height={40} className="h-9 w-auto object-contain" />
         </div>
         <div className="flex items-center gap-3">
           {/* Mobile Notification Button */}
@@ -177,21 +176,22 @@ export function Sidebar() {
       >
         {/* Header / Logo */}
         <div className="h-20 flex items-center justify-between px-4 border-b border-slate-800/50 flex-shrink-0">
-          <div className={`flex items-center gap-2 overflow-hidden ${isCollapsed ? 'md:justify-center md:w-full' : ''}`}>
-            <Image 
-              src="/logo/logo.png" 
-              alt="moneylog Logo" 
-              width={32} 
-              height={32} 
-              className="object-contain flex-shrink-0"
-            />
-            {(!isCollapsed || isMobileOpen) && (
+          <div className={`flex items-center overflow-hidden ${isCollapsed ? 'md:justify-center md:w-full' : ''}`}>
+            {isCollapsed && !isMobileOpen ? (
               <Image 
-                src="/logo/logo_text.png" 
+                src="/logo/logo.png" 
+                alt="moneylog Logo" 
+                width={32} 
+                height={32} 
+                className="object-contain flex-shrink-0"
+              />
+            ) : (
+              <Image 
+                src="/logo/logo_with_tag.png" 
                 alt="moneylog" 
-                width={110} 
-                height={28} 
-                className="object-contain"
+                width={168} 
+                height={42} 
+                className="h-10 w-auto object-contain"
               />
             )}
           </div>

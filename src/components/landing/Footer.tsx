@@ -146,20 +146,13 @@ export default function Footer() {
         <div className="grid gap-12 lg:grid-cols-[minmax(260px,1fr)_3fr] lg:gap-10">
           {/* Brand & contact */}
           <div className="flex flex-col gap-5">
-            <Link href="/" className="group flex w-fit items-center gap-2">
+            <Link href="/" className="group flex w-fit items-center">
               <Image
-                src="/logo/logo.png"
-                alt="moneylog Logo"
-                width={32}
-                height={32}
-                className="h-8 w-8 object-contain brightness-0 invert transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-6"
-              />
-              <Image
-                src="/logo/logo_text.png"
-                alt="moneylog Text"
-                width={120}
-                height={32}
-                className="h-6 w-auto object-contain brightness-0 invert transition-transform duration-500 ease-out group-hover:translate-x-0.5"
+                src="/logo/logo_with_tag.png"
+                alt="moneylog"
+                width={220}
+                height={55}
+                className="h-12 w-auto object-contain brightness-0 invert transition-transform duration-500 ease-out group-hover:scale-[1.02]"
               />
             </Link>
 

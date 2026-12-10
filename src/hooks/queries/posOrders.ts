@@ -208,3 +208,30 @@ export const usePreviewReceiptHtml = (
     placeholderData: (prev) => prev,
   });
 };
+
+export interface ReceiptShareLinkResponse {
+  success: boolean;
+  url: string;
+  pdfUrl: string;
+  whatsappUrl: string;
+}
+
+export const useCreateReceiptShareLink = () => {
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      phone,
+      message,
+    }: {
+      orderId: number;
+      phone?: string;
+      message?: string;
+    }) => {
+      const { data } = await api.post<ReceiptShareLinkResponse>(
+        `/pos/orders/${orderId}/receipt/share-link`,
+        { phone, message }
+      );
+      return data;
+    },
+  });
+};

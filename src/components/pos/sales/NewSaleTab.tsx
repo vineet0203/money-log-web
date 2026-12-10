@@ -36,8 +36,9 @@ import { usePosSettings } from '@/components/pos/settings/PosSettingsContext';
 import { PosSearchInput, PosReceipt, PosReceiptData, printThermalReceipt } from '@/components/pos/common';
 import { Button } from '@/components/ui/button';
 import { useGetInfinitePosProducts, useGetPosCategories, PosProduct, PosProductVariant } from '@/hooks/queries/posProducts';
-import { useCreatePosOrder, useMarkPosOrderPaid, PosOrder, CreatePosOrderPayload } from '@/hooks/queries/posOrders';
+import { useCreatePosOrder, useMarkPosOrderPaid, useCreateReceiptShareLink, PosOrder, CreatePosOrderPayload } from '@/hooks/queries/posOrders';
 import { useGetProfile } from '@/hooks/queries/user';
+import { buildReceiptShareMessage } from '@/lib/receiptShareText';
 import { useSnackbar } from 'notistack';
 
 export interface CartItem {
@@ -91,6 +92,7 @@ export default function NewSaleTab() {
   const [completedOrder, setCompletedOrder] = useState<PosOrder | null>(null);
   const [pendingOrder, setPendingOrder] = useState<PosOrder | null>(null);
   const markOrderPaidMutation = useMarkPosOrderPaid();
+  const createReceiptShareLinkMutation = useCreateReceiptShareLink();
 
   // Debounce search query so backend pagination triggers smoothly
   useEffect(() => {
@@ -360,26 +362,30 @@ export default function NewSaleTab() {
     : subtotal + taxAmount;
 
   // Build shareable text summary for WhatsApp / Email
-  const buildReceiptShareText = (order?: PosOrder | null) => {
-    const storeName = receiptSettings.storeName || 'moneylog POS';
-    const orderNo = order?.order_number || '#SALE';
-    const lines = [
-      `*${storeName}*`,
-      `Receipt: ${orderNo}`,
-      `Customer: ${order?.customer_name || customerName.trim() || 'Walk-in Customer'}`,
-      `Payment: ${order?.payment?.payment_mode || order?.payment_mode || selectedTender}`,
-      '---',
-      ...cart.map(
-        item =>
-          `${item.productName}${item.variantTitle && item.variantTitle !== 'Default' && item.variantTitle !== 'Standard' ? ` (${item.variantTitle})` : ''} x${item.qty} - ${currencySymbol}${(item.unitPrice * item.qty).toFixed(2)}`
-      ),
-      '---',
-      `Subtotal: ${currencySymbol}${subtotal.toFixed(2)}`,
-      ...(taxAmount > 0 ? [`Tax: ${currencySymbol}${taxAmount.toFixed(2)}`] : []),
-      `*Total Paid: ${currencySymbol}${grandTotal.toFixed(2)}*`,
-    ];
-    return lines.join('\n');
-  };
+  const buildReceiptShareText = (
+    order?: PosOrder | null,
+    opts: { link?: string; format?: 'whatsapp' | 'plain' } = {}
+  ) =>
+    buildReceiptShareMessage({
+      storeName: receiptSettings.storeName || 'moneylog POS',
+      orderNumber: order?.order_number || '#SALE',
+      date: order?.created_at || new Date(),
+      customerName: order?.customer_name || customerName.trim() || 'Walk-in Customer',
+      paymentMode: order?.payment?.payment_mode || order?.payment_mode || selectedTender,
+      items: cart.map(item => ({
+        name: `${item.productName}${item.variantTitle && item.variantTitle !== 'Default' && item.variantTitle !== 'Standard' ? ` (${item.variantTitle})` : ''}`,
+        qty: item.qty,
+        unitPrice: item.unitPrice,
+        total: item.unitPrice * item.qty,
+      })),
+      currencySymbol,
+      subtotal,
+      tax: taxAmount,
+      total: grandTotal,
+      totalLabel: 'Total Paid',
+      link: opts.link,
+      format: opts.format,
+    });
 
   const buildOrderPayload = (status: 'pending' | 'completed'): CreatePosOrderPayload => ({
     customer_name: customerName.trim() || 'Walk-in Customer',
@@ -431,8 +437,14 @@ export default function NewSaleTab() {
           receiptSettings.paperSize === '58mm' ? '58mm' : '80mm'
         );
       } else if (action === 'whatsapp') {
+        const shareRes = await createReceiptShareLinkMutation.mutateAsync({
+          orderId: targetOrder.id,
+          phone: customerPhone.trim() || undefined,
+        });
         const digits = customerPhone.replace(/[^\d]/g, '');
-        const text = encodeURIComponent(buildReceiptShareText(targetOrder));
+        const text = encodeURIComponent(
+          buildReceiptShareText(targetOrder, { link: shareRes.pdfUrl })
+        );
         const waUrl = digits ? `https://wa.me/${digits}?text=${text}` : `https://wa.me/?text=${text}`;
         window.open(waUrl, '_blank', 'noopener,noreferrer');
       } else if (action === 'email') {
@@ -440,7 +452,7 @@ export default function NewSaleTab() {
         const subject = encodeURIComponent(
           `${receiptSettings.storeName || 'Receipt'} - Order #${targetOrder.order_number || ''}`
         );
-        const body = encodeURIComponent(buildReceiptShareText(targetOrder));
+        const body = encodeURIComponent(buildReceiptShareText(targetOrder, { format: 'plain' }));
         window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
       }
     } catch (err: unknown) {
@@ -1236,11 +1248,17 @@ export default function NewSaleTab() {
                 variant="outline"
                 size="sm"
                 onClick={() => handleShareOrPrintPending('whatsapp')}
-                disabled={createOrderMutation.isPending || markOrderPaidMutation.isPending}
+                disabled={
+                  createOrderMutation.isPending ||
+                  markOrderPaidMutation.isPending ||
+                  createReceiptShareLinkMutation.isPending
+                }
                 className="gap-1.5 border-emerald-200 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-100/70 font-semibold"
               >
                 <WhatsAppIcon size={14} />
-                <span>Send WhatsApp</span>
+                <span>
+                  {createReceiptShareLinkMutation.isPending ? 'Preparing...' : 'Send WhatsApp'}
+                </span>
               </Button>
             )}
 

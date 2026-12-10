@@ -4,6 +4,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { 
   Printer, 
+  Download,
   Eye, 
   User, 
   CreditCard, 
@@ -19,15 +20,17 @@ import {
 import { DataTable, Column } from '@/components/ui/DataTable';
 import { PosSearchInput, PosStatusBadge, ReceiptHtmlFrame, PosReceiptData } from '@/components/pos/common';
 import { Button } from '@/components/ui/button';
-import { useGetPosOrders, useGetPosOrderById, useGetOrderReceiptHtml, useMarkPosOrderPaid, PosOrder } from '@/hooks/queries/posOrders';
+import { useGetPosOrders, useGetPosOrderById, useGetOrderReceiptHtml, useMarkPosOrderPaid, useCreateReceiptShareLink, PosOrder } from '@/hooks/queries/posOrders';
 import { useCheckReturnEligibility, useCreatePosReturn, useCreatePosExchange } from '@/hooks/queries/posReturns';
 import { useGetPosProducts, PosProduct, PosProductVariant } from '@/hooks/queries/posProducts';
 import { usePosSettings } from '@/components/pos/settings/PosSettingsContext';
 import { useSnackbar } from 'notistack';
+import { downloadReceiptPdf } from '@/lib/receiptPdf';
 
 export default function SalesHistoryTab() {
   const { enqueueSnackbar } = useSnackbar();
   const { receiptSettings } = usePosSettings();
+  const createReceiptShareLinkMutation = useCreateReceiptShareLink();
   const currencySymbol = receiptSettings.currencySymbol || '$';
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,6 +40,7 @@ export default function SalesHistoryTab() {
   const [markPaidTender, setMarkPaidTender] = useState<'Cash' | 'Card' | 'UPI'>('Cash');
   const markOrderPaid = useMarkPosOrderPaid();
   const receiptFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [returnModalOrderId, setReturnModalOrderId] = useState<number | null>(null);
   const [exchangeModalOrderId, setExchangeModalOrderId] = useState<number | null>(null);
 
@@ -575,17 +579,75 @@ export default function SalesHistoryTab() {
                 </Button>
               </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => receiptFrameRef.current?.contentWindow?.print()}
-                disabled={!receiptHtml}
-                className="gap-1.5 text-slate-700 font-semibold text-xs"
-              >
-                <Printer size={14} />
-                <span>Print Thermal Receipt</span>
-              </Button>
+              <div className="flex items-center gap-2">
+                {orderDetails?.customer_phone ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={createReceiptShareLinkMutation.isPending}
+                    onClick={async () => {
+                      if (!orderDetails) return;
+                      try {
+                        const shareRes = await createReceiptShareLinkMutation.mutateAsync({
+                          orderId: orderDetails.id,
+                          phone: orderDetails.customer_phone || undefined,
+                        });
+                        window.open(shareRes.whatsappUrl, '_blank', 'noopener,noreferrer');
+                      } catch (err) {
+                        console.error('Failed to create WhatsApp receipt link:', err);
+                        enqueueSnackbar('Failed to generate WhatsApp receipt link.', {
+                          variant: 'error',
+                        });
+                      }
+                    }}
+                    className="gap-1.5 border-emerald-200 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-100/70 font-semibold text-xs"
+                  >
+                    <span>
+                      {createReceiptShareLinkMutation.isPending ? 'Preparing...' : 'Send WhatsApp'}
+                    </span>
+                  </Button>
+                ) : null}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!receiptHtml || isDownloadingPdf}
+                  onClick={async () => {
+                    if (!receiptFrameRef.current) return;
+                    setIsDownloadingPdf(true);
+                    try {
+                      await downloadReceiptPdf(
+                        receiptFrameRef.current,
+                        orderDetails?.receipt_config?.paperSize === '58mm' ? '58mm' : '80mm',
+                        `Receipt-${orderDetails?.order_number || 'receipt'}.pdf`
+                      );
+                    } catch (err) {
+                      console.error('Failed to download receipt PDF:', err);
+                      enqueueSnackbar('Failed to download receipt PDF.', { variant: 'error' });
+                    } finally {
+                      setIsDownloadingPdf(false);
+                    }
+                  }}
+                  className="gap-1.5 text-slate-700 font-semibold text-xs"
+                >
+                  <Download size={14} />
+                  <span>{isDownloadingPdf ? 'Preparing...' : 'Download PDF'}</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => receiptFrameRef.current?.contentWindow?.print()}
+                  disabled={!receiptHtml}
+                  className="gap-1.5 text-slate-700 font-semibold text-xs"
+                >
+                  <Printer size={14} />
+                  <span>Print Thermal Receipt</span>
+                </Button>
+              </div>
             </div>
           </div>
         ) : (

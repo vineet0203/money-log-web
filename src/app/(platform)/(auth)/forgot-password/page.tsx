@@ -67,21 +67,13 @@ export default function ForgotPasswordPage() {
       <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6">
         {/* Mobile Header (Visible only on small screens < lg) */}
         <div className="flex flex-col items-center text-center lg:hidden mb-6 text-white">
-          <Link href="/" className="inline-flex items-center gap-3 mb-3">
+          <Link href="/" className="inline-flex items-center mb-3">
             <Image
-              src="/logo/logo.png"
-              alt="moneylog Logo"
-              width={48}
-              height={48}
-              className="brightness-0 invert object-contain"
-              priority
-            />
-            <Image
-              src="/logo/logo_text.png"
+              src="/logo/logo_with_tag.png"
               alt="moneylog"
-              width={140}
-              height={36}
-              className="brightness-0 invert object-contain"
+              width={250}
+              height={62}
+              className="h-14 w-auto brightness-0 invert object-contain"
               priority
             />
           </Link>
@@ -93,21 +85,13 @@ export default function ForgotPasswordPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-20 items-center">
           {/* Desktop Left Column: Branding and Copy (Hidden on small screens) */}
           <div className="hidden lg:flex flex-col text-white">
-            <Link href="/" className="inline-flex items-center gap-4 mb-10 w-fit">
+            <Link href="/" className="inline-flex items-center mb-8 w-fit">
               <Image
-                src="/logo/logo.png"
-                alt="moneylog Logo"
-                width={64}
-                height={64}
-                className="brightness-0 invert object-contain"
-                priority
-              />
-              <Image
-                src="/logo/logo_text.png"
+                src="/logo/logo_with_tag.png"
                 alt="moneylog"
-                width={180}
-                height={45}
-                className="brightness-0 invert object-contain"
+                width={340}
+                height={85}
+                className="h-20 w-auto brightness-0 invert object-contain"
                 priority
               />
             </Link>

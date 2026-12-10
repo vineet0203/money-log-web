@@ -135,20 +135,13 @@ function CheckoutContent() {
             Change Plan
           </button>
 
-          <Link href="/" className="inline-flex items-center gap-2">
+          <Link href="/" className="inline-flex items-center">
             <Image
-              src="/logo/logo.png"
+              src="/logo/logo_with_tag.png"
               alt="moneylog"
-              width={28}
-              height={28}
-              className="object-contain"
-            />
-            <Image
-              src="/logo/logo_text.png"
-              alt="moneylog"
-              width={96}
-              height={24}
-              className="object-contain"
+              width={160}
+              height={40}
+              className="h-10 w-auto object-contain"
             />
           </Link>
         </div>

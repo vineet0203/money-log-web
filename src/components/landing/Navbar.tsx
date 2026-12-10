@@ -93,23 +93,13 @@ export default function Navbar() {
           }`}
         >
           {/* Logo */}
-          <Link href="/" onClick={() => setMenuOpen(false)} className="group flex shrink-0 items-center gap-2">
-            <span className="relative flex h-8 w-8 items-center justify-center">
-              <span className="absolute inset-0 rounded-lg bg-brand-green/20 opacity-0 blur-md transition-opacity duration-500 group-hover:opacity-100" />
-              <Image
-                src="/logo/logo.png"
-                alt="moneylog Logo"
-                width={32}
-                height={32}
-                className="relative h-8 w-8 rounded-lg object-contain transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-6"
-              />
-            </span>
+          <Link href="/" onClick={() => setMenuOpen(false)} className="group flex shrink-0 items-center">
             <Image
-              src="/logo/logo_text.png"
-              alt="moneylog Text"
-              width={120}
-              height={32}
-              className="hidden h-5 w-auto object-contain mix-blend-multiply transition-transform duration-500 ease-out group-hover:translate-x-0.5 min-[360px]:block sm:h-6"
+              src="/logo/logo_with_tag.png"
+              alt="moneylog"
+              width={180}
+              height={45}
+              className="h-9 w-auto object-contain transition-transform duration-500 ease-out group-hover:scale-[1.02] sm:h-10"
             />
           </Link>
 
