@@ -112,7 +112,13 @@ export const returnKeys = {
   eligibility: (orderId: number | null | undefined) => [...returnKeys.all, 'eligibility', orderId] as const,
 };
 
-export function useGetPosReturns(params?: { search?: string; page?: number; limit?: number }) {
+export function useGetPosReturns(params?: {
+  search?: string;
+  page?: number;
+  limit?: number;
+  start_date?: string;
+  end_date?: string;
+}) {
   return useQuery({
     queryKey: returnKeys.list(params),
     queryFn: async () => {
@@ -122,7 +128,13 @@ export function useGetPosReturns(params?: { search?: string; page?: number; limi
   });
 }
 
-export function useGetPosExchanges(params?: { search?: string; page?: number; limit?: number }) {
+export function useGetPosExchanges(params?: {
+  search?: string;
+  page?: number;
+  limit?: number;
+  start_date?: string;
+  end_date?: string;
+}) {
   return useQuery({
     queryKey: returnKeys.exchanges(params),
     queryFn: async () => {

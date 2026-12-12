@@ -18,7 +18,7 @@ import {
   Plus
 } from 'lucide-react';
 import { DataTable, Column } from '@/components/ui/DataTable';
-import { PosSearchInput, PosStatusBadge, ReceiptHtmlFrame, PosReceiptData } from '@/components/pos/common';
+import { PosSearchInput, PosStatusBadge, ReceiptHtmlFrame, PosReceiptData, DateRangePicker } from '@/components/pos/common';
 import { Button } from '@/components/ui/button';
 import { useGetPosOrders, useGetPosOrderById, useGetOrderReceiptHtml, useMarkPosOrderPaid, useCreateReceiptShareLink, PosOrder } from '@/hooks/queries/posOrders';
 import { useCheckReturnEligibility, useCreatePosReturn, useCreatePosExchange } from '@/hooks/queries/posReturns';
@@ -34,6 +34,7 @@ export default function SalesHistoryTab() {
   const currencySymbol = receiptSettings.currencySymbol || '$';
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
   
   // Modals state
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
@@ -67,6 +68,8 @@ export default function SalesHistoryTab() {
   // Fetch orders
   const { data: ordersResponse, isLoading } = useGetPosOrders({
     search: searchTerm,
+    start_date: dateRange.startDate || undefined,
+    end_date: dateRange.endDate || undefined,
     page,
     limit,
   });
@@ -443,7 +446,25 @@ export default function SalesHistoryTab() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <DateRangePicker
+            startDate={dateRange.startDate}
+            endDate={dateRange.endDate}
+            onChange={(startDate, endDate) => {
+              setDateRange({ startDate, endDate });
+              setPage(1);
+            }}
+            onClear={() => {
+              setDateRange({ startDate: '', endDate: '' });
+              setPage(1);
+            }}
+            placeholder="Filter by date"
+            size="sm"
+            align="right"
+            showPresets
+            clearable
+            disableFutureDates
+          />
           <PosSearchInput
             placeholder="Search invoice # or customer..."
             value={searchTerm}

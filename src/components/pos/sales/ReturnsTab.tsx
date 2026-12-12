@@ -12,7 +12,7 @@ import {
   Check 
 } from 'lucide-react';
 import { DataTable, Column } from '@/components/ui/DataTable';
-import { PosStatusBadge, PosSearchInput } from '@/components/pos/common';
+import { PosStatusBadge, PosSearchInput, DateRangePicker } from '@/components/pos/common';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/Modal';
 import { usePosSettings } from '@/components/pos/settings/PosSettingsContext';
@@ -37,6 +37,7 @@ export default function ReturnsTab() {
 
   const [activeView, setActiveView] = useState<'returns' | 'exchanges'>('returns');
   const [searchTerm, setSearchTerm] = useState('');
+  const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
   const [isProcessModalOpen, setIsProcessModalOpen] = useState(false);
   const [processType, setProcessType] = useState<'return' | 'exchange'>('return');
   
@@ -72,6 +73,8 @@ export default function ReturnsTab() {
   // Queries
   const { data: returnsData, isLoading: isReturnsLoading } = useGetPosReturns({
     search: searchTerm,
+    start_date: dateRange.startDate || undefined,
+    end_date: dateRange.endDate || undefined,
     page: returnsPage,
     limit: returnsLimit,
   });
@@ -79,6 +82,8 @@ export default function ReturnsTab() {
 
   const { data: exchangesData, isLoading: isExchangesLoading } = useGetPosExchanges({
     search: searchTerm,
+    start_date: dateRange.startDate || undefined,
+    end_date: dateRange.endDate || undefined,
     page: exchangesPage,
     limit: exchangesLimit,
   });
@@ -557,16 +562,38 @@ export default function ReturnsTab() {
             </div>
           </div>
 
-          <div className="w-72">
-            <PosSearchInput
-              placeholder={activeView === 'returns' ? "Search return # or invoice #..." : "Search exchange # or invoice #..."}
-              value={searchTerm}
-              onChange={(val) => {
-                setSearchTerm(val);
+          <div className="flex flex-wrap items-center gap-3">
+            <DateRangePicker
+              startDate={dateRange.startDate}
+              endDate={dateRange.endDate}
+              onChange={(startDate, endDate) => {
+                setDateRange({ startDate, endDate });
                 setReturnsPage(1);
                 setExchangesPage(1);
               }}
+              onClear={() => {
+                setDateRange({ startDate: '', endDate: '' });
+                setReturnsPage(1);
+                setExchangesPage(1);
+              }}
+              placeholder="Filter by date"
+              size="sm"
+              align="right"
+              showPresets
+              clearable
+              disableFutureDates
             />
+            <div className="w-72">
+              <PosSearchInput
+                placeholder={activeView === 'returns' ? "Search return # or invoice #..." : "Search exchange # or invoice #..."}
+                value={searchTerm}
+                onChange={(val) => {
+                  setSearchTerm(val);
+                  setReturnsPage(1);
+                  setExchangesPage(1);
+                }}
+              />
+            </div>
           </div>
         </div>
 
