@@ -474,12 +474,12 @@ export function PosReceipt({
           </div>
         )}
 
-        {/* UPI Payments & Dynamic QR Code Box */}
+        {/* Digital Payments & QR Code Box */}
         {settings.showUpiQrOnReceipt && settings.upiId && (
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 my-2">
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-1">
-                <span className="italic font-bold text-slate-900 text-xs">UPI</span>
+                <span className="italic font-bold text-slate-900 text-xs">PAY</span>
                 <span className="text-[10px] font-semibold text-slate-700 ml-1">Scan & Pay</span>
               </div>
               <span className="text-[8.5px] text-slate-400 uppercase">Instant Payment</span>
@@ -491,7 +491,7 @@ export function PosReceipt({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={settings.upiQrImageUrl}
-                    alt="UPI QR Code"
+                    alt="Payment QR Code"
                     className="w-16 h-16 object-contain"
                   />
                 ) : (
@@ -509,7 +509,7 @@ export function PosReceipt({
                   {settings.upiId}
                 </div>
                 <p className="text-[8px] text-slate-500 text-center">
-                  GPay • PhonePe • Paytm • BHIM
+                  Apple Pay • Google Pay • Zelle • Interac
                 </p>
               </div>
             </div>

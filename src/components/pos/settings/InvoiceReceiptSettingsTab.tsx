@@ -503,13 +503,13 @@ export function InvoiceReceiptSettingsTab() {
               </div>
             </div>
 
-            {/* Section 4: UPI ID & UPI QR Code Configuration */}
+            {/* Section 4: Digital Payment & QR Code Configuration */}
             <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                     <Smartphone size={14} className="text-[#159A1D]" />
-                    UPI Payment & QR Code Settings
+                    Digital Payment & QR Code Settings
                   </h4>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Displayed during checkout and printed directly on customer receipts.
@@ -531,23 +531,23 @@ export function InvoiceReceiptSettingsTab() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-700">
-                    UPI ID / VPA <span className="text-rose-500">*</span>
+                    Payment Handle / ID / Link <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={formData.upiId}
                     onChange={e => handleChange('upiId', e.target.value)}
-                    placeholder="e.g. moneylogpos@okaxis"
+                    placeholder="e.g. pay@moneylog.com"
                     className="w-full px-3 py-2 text-xs sm:text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20"
                   />
                   <p className="text-[10px] text-slate-400">
-                    Supports Google Pay, PhonePe, Paytm, BHIM, and bank UPI apps.
+                    Supports Apple Pay, Google Pay, Zelle, Interac e-Transfer, PayPal, and payment links.
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-700">
-                    UPI Payee / Merchant Name
+                    Payee / Merchant Display Name
                   </label>
                   <input
                     type="text"
@@ -557,7 +557,7 @@ export function InvoiceReceiptSettingsTab() {
                     className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20"
                   />
                   <p className="text-[10px] text-slate-400">
-                    Name displayed on customer&apos;s UPI mobile app when scanning.
+                    Name displayed to customers when scanning or paying.
                   </p>
                 </div>
 

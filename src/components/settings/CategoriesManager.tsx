@@ -319,13 +319,25 @@ export default function CategoriesManager() {
           <div>
             <Input 
               label="Monthly Budget Limit (Optional)"
-              type="number" 
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               value={formData.budget_limit}
-              onChange={(e) => setFormData({...formData, budget_limit: e.target.value})}
-              placeholder="0.00"
+              onKeyDown={(e) => {
+                if (['e', 'E', '+', '-'].includes(e.key)) {
+                  e.preventDefault();
+                }
+              }}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '' || /^\d{0,8}(\.\d{0,2})?$/.test(val)) {
+                  setFormData({ ...formData, budget_limit: val });
+                }
+              }}
+              placeholder="0.00 (Min: 0, Max: 99,999,999.99)"
             />
-            <p className="text-xs text-[#849AB4] mt-1">Leave blank if you don't want to track a budget for this category.</p>
+            <p className="text-xs text-[#849AB4] mt-1">
+              Leave blank if you don&apos;t want to track a budget for this category. Max: $99,999,999.99
+            </p>
           </div>
         </div>
       </Modal>
