@@ -99,6 +99,8 @@ export default function Navbar() {
               alt="moneylog"
               width={180}
               height={45}
+              loading="eager"
+              priority
               className="h-9 w-auto object-contain transition-transform duration-500 ease-out group-hover:scale-[1.02] sm:h-10"
             />
           </Link>

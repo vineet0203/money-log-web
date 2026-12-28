@@ -1,5 +1,5 @@
-export const MAX_UPLOAD_SIZE_BYTES = 1 * 1024 * 1024; // 1 MB
-export const MAX_UPLOAD_SIZE_LABEL = '1MB';
+export const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_UPLOAD_SIZE_LABEL = '5MB';
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
@@ -29,7 +29,7 @@ export const RECEIPT_ACCEPT_ATTR =
   '.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf';
 
 /**
- * Validates file type and max 1MB size for frontend uploads.
+ * Validates file type and max 5MB size for frontend uploads.
  * Returns an error message string if invalid, or null if valid.
  */
 export function validateUploadFile(

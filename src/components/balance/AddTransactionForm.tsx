@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle, UploadCloud, X, ArrowLeft, Loader2, Info, FileText } from 'lucide-react';
+import { CheckCircle, UploadCloud, X, ArrowLeft, Loader2, Info, FileText, Eye, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/DatePicker';
@@ -12,7 +12,7 @@ import { useAppData } from '@/providers/AppDataProvider';
 import { useGetCategories } from '@/hooks/queries/categories';
 import { useCreateTransaction, useUpdateTransaction } from '@/hooks/queries/transactions';
 import { useSnackbar } from 'notistack';
-import { RECEIPT_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
+import { MAX_UPLOAD_SIZE_LABEL, RECEIPT_ACCEPT_ATTR, validateUploadFile } from '@/lib/uploadValidation';
 import { z } from 'zod';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -55,6 +55,13 @@ export default function AddTransactionForm({
 
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(transaction?.receipt_url || null);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState(1);
+
+  const openPreviewModal = () => {
+    setPreviewZoom(1);
+    setIsPreviewModalOpen(true);
+  };
   const [removeReceipt, setRemoveReceipt] = useState<boolean>(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
   const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
@@ -423,7 +430,7 @@ export default function AddTransactionForm({
               <div className="flex-1 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center p-6 text-center bg-white hover:bg-slate-50 transition-colors cursor-pointer relative min-h-[200px]">
                 <UploadCloud className="mx-auto text-[#159A1D] mb-3" size={32} />
                 <p className="text-sm text-slate-900 font-semibold mb-1">Click to upload</p>
-                <p className="text-xs text-[#849AB4]">JPG, PNG, WEBP, HEIC, PDF (max 1MB)</p>
+                <p className="text-xs text-[#849AB4]">JPG, PNG, WEBP, HEIC, PDF (max {MAX_UPLOAD_SIZE_LABEL})</p>
                 <input
                   type="file"
                   className="hidden"
@@ -439,37 +446,67 @@ export default function AddTransactionForm({
                   <span className="text-xs font-semibold text-slate-800 truncate pr-3">
                     {file?.name || 'Attached Receipt'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleRemoveReceipt}
-                    className="p-1 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
-                    title="Remove receipt"
-                  >
-                    <X size={16} />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={openPreviewModal}
+                      className="p-1.5 text-slate-500 hover:text-[#159A1D] rounded-lg hover:bg-emerald-50 transition-colors"
+                      title="Preview receipt"
+                      aria-label="Preview receipt"
+                    >
+                      <Eye size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRemoveReceipt}
+                      className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+                      title="Remove receipt"
+                      aria-label="Remove receipt"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex-1 relative w-full rounded-xl overflow-hidden border border-slate-200 bg-white flex justify-center items-center min-h-[200px] p-2">
+                <div className="flex-1 relative w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50/40 min-h-[280px]">
                   {isPdf ? (
-                    <div className="flex flex-col items-center justify-center p-4 text-center">
-                      <FileText className="text-[#159A1D] mb-2" size={40} />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                      <FileText className="text-[#159A1D] mb-2" size={44} />
                       <span className="text-xs font-bold text-slate-700">PDF Document</span>
-                      {previewUrl.startsWith('http') && (
-                        <a
-                          href={previewUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 text-xs text-[#159A1D] underline font-semibold"
+                      <div className="mt-3 flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={openPreviewModal}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#159A1D] text-white text-xs font-semibold hover:bg-emerald-700 transition-colors"
                         >
-                          Open in new tab
-                        </a>
-                      )}
+                          <Eye size={14} />
+                          Preview
+                        </button>
+                        {previewUrl.startsWith('http') && (
+                          <a
+                            href={previewUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs text-[#159A1D] underline font-semibold"
+                          >
+                            Open in tab
+                          </a>
+                        )}
+                      </div>
                     </div>
                   ) : (
-                    <img
-                      src={previewUrl}
-                      alt="Receipt preview"
-                      className="object-contain max-h-56 max-w-full rounded-lg"
-                    />
+                    <button
+                      type="button"
+                      onClick={openPreviewModal}
+                      className="group absolute inset-0 w-full h-full flex items-center justify-center p-2 cursor-zoom-in"
+                      title="Click to preview full receipt"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={previewUrl}
+                        alt="Receipt preview"
+                        className="w-full h-full object-contain rounded-lg transition-transform duration-200 group-hover:scale-[1.01]"
+                      />
+                    </button>
                   )}
                 </div>
               </div>
@@ -529,6 +566,98 @@ export default function AddTransactionForm({
           variant="primary"
           isLoading={updateTxMutation.isPending}
         />
+      )}
+
+      {isPreviewModalOpen && previewUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
+          onClick={() => setIsPreviewModalOpen(false)}
+        >
+          <div
+            className="relative flex flex-col w-full max-w-4xl h-[85vh] rounded-2xl bg-white shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white gap-3">
+              <span className="text-sm font-bold text-slate-900 truncate pr-2">
+                {file?.name || 'Receipt Preview'}
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                  disabled={previewZoom <= 0.5}
+                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 transition-colors"
+                  title="Zoom out"
+                  aria-label="Zoom out"
+                >
+                  <ZoomOut size={17} />
+                </button>
+                <span className="min-w-[46px] text-center text-xs font-bold text-slate-700">
+                  {Math.round(previewZoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
+                  disabled={previewZoom >= 2.5}
+                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 transition-colors"
+                  title="Zoom in"
+                  aria-label="Zoom in"
+                >
+                  <ZoomIn size={17} />
+                </button>
+                {previewZoom !== 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewZoom(1)}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                    title="Reset zoom"
+                    aria-label="Reset zoom"
+                  >
+                    <RotateCcw size={15} />
+                  </button>
+                )}
+                <div className="w-px h-5 bg-slate-200 mx-1" />
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewModalOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                  aria-label="Close preview"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100 overflow-auto p-3">
+              <div className="min-h-full min-w-full flex items-center justify-center">
+                {isPdf ? (
+                  <div
+                    className="w-full h-[74vh] origin-top transition-transform duration-150"
+                    style={{
+                      width: `${Math.round(previewZoom * 100)}%`,
+                      height: `${Math.round(74 * previewZoom)}vh`,
+                    }}
+                  >
+                    <iframe
+                      src={`${previewUrl.split('#')[0]}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                      title="Receipt PDF Preview"
+                      className="w-full h-full rounded-lg border border-slate-200 bg-white"
+                    />
+                  </div>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={previewUrl}
+                    alt="Full receipt preview"
+                    style={{
+                      width: previewZoom === 1 ? 'auto' : `${Math.round(previewZoom * 100)}%`,
+                    }}
+                    className="max-h-full object-contain rounded-lg shadow-sm transition-all duration-150"
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
