@@ -11,6 +11,7 @@ import {
   Repeat,
   Receipt,
   Building2,
+  ScanLine,
   ChevronDown,
   ChevronRight,
   Menu,
@@ -34,6 +35,11 @@ const menuItems: MenuItem[] = [
     title: "Dashboard",
     icon: LayoutDashboard,
     href: "/dashboard",
+  },
+  {
+    title: "AI Receipt Manager",
+    icon: ScanLine,
+    href: "/receipts",
   },
   {
     title: "Transactions Management",

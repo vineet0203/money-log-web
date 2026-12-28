@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle, UploadCloud, X, ArrowLeft, Loader2, Info, FileText, Eye, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { CheckCircle, UploadCloud, X, ArrowLeft, Loader2, Info, FileText, Eye, ZoomIn, ZoomOut, RotateCcw, AlertTriangle } from 'lucide-react';
+import api from '@/lib/axios';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { Select } from '@/components/ui/Select';
+import { PaymentMethodSelect } from '@/components/ui/PaymentMethodSelect';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAppData } from '@/providers/AppDataProvider';
 import { useGetCategories } from '@/hooks/queries/categories';
@@ -23,6 +25,7 @@ const transactionSchema = z.object({
   amount: z.string().min(1, "Amount is required").refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, "Amount must be greater than 0"),
   date: z.string().min(1, "Date is required"),
   category: z.string().min(1, "Category is required"),
+  paymentMethod: z.string().max(100).optional(),
   notes: z.string().optional()
 });
 
@@ -66,6 +69,13 @@ export default function AddTransactionForm({
   const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
   const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
   const [pendingSummary, setPendingSummary] = useState<{ title: string; amount: string; type: string } | null>(null);
+  const [duplicateModalInfo, setDuplicateModalInfo] = useState<{
+    formData: FormData;
+    isEdit: boolean;
+    matchedTransaction: { id: number | null; title: string; amount: number; date: string } | null;
+  } | null>(null);
+  const [markAsDuplicate, setMarkAsDuplicate] = useState(true);
+  const [isCheckingHash, setIsCheckingHash] = useState(false);
 
   const formatInitialDate = (dateVal?: any) => {
     if (!dateVal) return new Date().toISOString().split('T')[0];
@@ -94,6 +104,7 @@ export default function AddTransactionForm({
       amount: transaction?.amount !== undefined ? String(transaction.amount) : '',
       date: formatInitialDate(transaction?.date),
       category: transaction?.category_id ? String(transaction.category_id) : '',
+      paymentMethod: transaction?.payment_method || '',
       notes: transaction?.description || transaction?.notes || '',
     },
   });
@@ -171,7 +182,7 @@ export default function AddTransactionForm({
     }
   };
 
-  const onSubmit = (data: TransactionFormValues) => {
+  const onSubmit = async (data: TransactionFormValues) => {
     const formData = new FormData();
     formData.append('title', data.title);
     formData.append('amount', isSubscriptionLinked ? String(transaction.amount) : data.amount);
@@ -180,12 +191,45 @@ export default function AddTransactionForm({
     if (data.category) {
       formData.append('category_id', data.category);
     }
+    if (data.paymentMethod !== undefined) {
+      formData.append('payment_method', data.paymentMethod.trim());
+    }
     if (data.notes !== undefined) {
       formData.append('description', data.notes);
     }
 
     if (file) {
       formData.append('receipt', file);
+      setIsCheckingHash(true);
+      try {
+        const checkData = new FormData();
+        checkData.append('receipt', file);
+        if (isEdit && transaction?.id) {
+          checkData.append('exclude_transaction_id', String(transaction.id));
+        }
+        const { data: checkRes } = await api.post('/transactions/check-receipt-hash', checkData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        if (checkRes?.isDuplicate) {
+          setMarkAsDuplicate(true);
+          setDuplicateModalInfo({
+            formData,
+            isEdit,
+            matchedTransaction: checkRes.matchedTransaction || null,
+          });
+          setIsCheckingHash(false);
+          return;
+        }
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.error ||
+          err?.response?.data?.message ||
+          'Could not verify receipt for duplicates. Please try again.';
+        enqueueSnackbar(msg, { variant: 'error' });
+        return;
+      } finally {
+        setIsCheckingHash(false);
+      }
     } else if (isEdit && removeReceipt) {
       formData.append('remove_receipt', 'true');
     }
@@ -202,8 +246,15 @@ export default function AddTransactionForm({
     }
 
     createTxMutation.mutate(formData, {
-      onSuccess: () => {
-        enqueueSnackbar('Transaction created successfully', { variant: 'success' });
+      onSuccess: (res: any) => {
+        if (res?.duplicateWarning) {
+          enqueueSnackbar(
+            `Transaction saved — ${res.duplicateWarning}`,
+            { variant: 'warning' }
+          );
+        } else {
+          enqueueSnackbar('Transaction created successfully', { variant: 'success' });
+        }
         if (onSuccess) {
           onSuccess();
         } else {
@@ -280,14 +331,16 @@ export default function AddTransactionForm({
 
               {/* Type Selection */}
               <div>
-                <label className="block text-sm font-bold text-slate-900 mb-2">
+                <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
                   Transaction Type {isSubscriptionLinked && <span className="text-xs text-slate-400 font-normal">(Locked)</span>}
                 </label>
-                <div className="flex gap-4">
+                <div className="flex gap-3">
                   <label
-                    className={`flex-1 flex items-center gap-3 p-3.5 border rounded-xl transition-colors ${
+                    className={`flex-1 flex items-center gap-2.5 px-3.5 py-2.5 border rounded-xl transition-colors ${
                       isSubscriptionLinked
                         ? 'opacity-60 bg-slate-50 border-slate-200 cursor-not-allowed'
+                        : selectedType === 'expense'
+                        ? 'border-rose-300 bg-rose-50/70 cursor-pointer'
                         : 'border-slate-200 cursor-pointer hover:bg-slate-50'
                     }`}
                   >
@@ -296,14 +349,18 @@ export default function AddTransactionForm({
                       value="expense"
                       disabled={isSubscriptionLinked}
                       {...register('type')}
-                      className="w-4 h-4 text-[#159A1D] focus:ring-[#159A1D] disabled:cursor-not-allowed"
+                      className="w-4 h-4 accent-rose-600 text-rose-600 focus:ring-rose-500 disabled:cursor-not-allowed"
                     />
-                    <span className="font-bold text-slate-900 text-sm">Expense</span>
+                    <span className={`font-bold text-sm ${selectedType === 'expense' ? 'text-rose-700' : 'text-slate-700'}`}>
+                      Expense
+                    </span>
                   </label>
                   <label
-                    className={`flex-1 flex items-center gap-3 p-3.5 border rounded-xl transition-colors ${
+                    className={`flex-1 flex items-center gap-2.5 px-3.5 py-2.5 border rounded-xl transition-colors ${
                       isSubscriptionLinked
                         ? 'opacity-60 bg-slate-50 border-slate-200 cursor-not-allowed'
+                        : selectedType === 'income'
+                        ? 'border-emerald-300 bg-emerald-50/70 cursor-pointer'
                         : 'border-slate-200 cursor-pointer hover:bg-slate-50'
                     }`}
                   >
@@ -312,14 +369,16 @@ export default function AddTransactionForm({
                       value="income"
                       disabled={isSubscriptionLinked}
                       {...register('type')}
-                      className="w-4 h-4 text-[#159A1D] focus:ring-[#159A1D] disabled:cursor-not-allowed"
+                      className="w-4 h-4 accent-[#159A1D] text-[#159A1D] focus:ring-[#159A1D] disabled:cursor-not-allowed"
                     />
-                    <span className="font-bold text-slate-900 text-sm">Income</span>
+                    <span className={`font-bold text-sm ${selectedType === 'income' ? 'text-[#159A1D]' : 'text-slate-700'}`}>
+                      Income
+                    </span>
                   </label>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
                   <Input
                     label="Title / Description"
@@ -385,12 +444,28 @@ export default function AddTransactionForm({
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-bold text-[#4F627A] mb-1.5">Notes</label>
+                  <Controller
+                    control={control}
+                    name="paymentMethod"
+                    render={({ field }) => (
+                      <PaymentMethodSelect
+                        label="Payment Method"
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        placeholder="Select or enter payment method (optional)"
+                        error={errors.paymentMethod?.message}
+                      />
+                    )}
+                  />
+                </div>
+
+                <div className="md:col-span-2 space-y-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Notes</label>
                   <textarea
-                    rows={3}
+                    rows={4}
                     placeholder="Optional notes..."
                     {...register('notes')}
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D] text-sm text-slate-900 placeholder:text-slate-400 font-medium shadow-sm resize-none custom-scrollbar"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#159A1D]/20 focus:border-[#159A1D] text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 font-medium shadow-xs resize-none custom-scrollbar"
                   />
                 </div>
               </div>
@@ -413,7 +488,9 @@ export default function AddTransactionForm({
                 ) : (
                   <CheckCircle size={17} />
                 )}
-                {isSubmitting
+                {isCheckingHash
+                  ? 'Verifying...'
+                  : isSubmitting
                   ? 'Saving...'
                   : isEdit
                   ? 'Save Changes'
@@ -582,41 +659,45 @@ export default function AddTransactionForm({
                 {file?.name || 'Receipt Preview'}
               </span>
               <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setPreviewZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-                  disabled={previewZoom <= 0.5}
-                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 transition-colors"
-                  title="Zoom out"
-                  aria-label="Zoom out"
-                >
-                  <ZoomOut size={17} />
-                </button>
-                <span className="min-w-[46px] text-center text-xs font-bold text-slate-700">
-                  {Math.round(previewZoom * 100)}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPreviewZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
-                  disabled={previewZoom >= 2.5}
-                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 transition-colors"
-                  title="Zoom in"
-                  aria-label="Zoom in"
-                >
-                  <ZoomIn size={17} />
-                </button>
-                {previewZoom !== 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setPreviewZoom(1)}
-                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-                    title="Reset zoom"
-                    aria-label="Reset zoom"
-                  >
-                    <RotateCcw size={15} />
-                  </button>
+                {isPdf && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                      disabled={previewZoom <= 0.5}
+                      className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 transition-colors"
+                      title="Zoom out"
+                      aria-label="Zoom out"
+                    >
+                      <ZoomOut size={17} />
+                    </button>
+                    <span className="min-w-[46px] text-center text-xs font-bold text-slate-700">
+                      {Math.round(previewZoom * 100)}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
+                      disabled={previewZoom >= 2.5}
+                      className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 transition-colors"
+                      title="Zoom in"
+                      aria-label="Zoom in"
+                    >
+                      <ZoomIn size={17} />
+                    </button>
+                    {previewZoom !== 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewZoom(1)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                        title="Reset zoom"
+                        aria-label="Reset zoom"
+                      >
+                        <RotateCcw size={15} />
+                      </button>
+                    )}
+                    <div className="w-px h-5 bg-slate-200 mx-1" />
+                  </>
                 )}
-                <div className="w-px h-5 bg-slate-200 mx-1" />
                 <button
                   type="button"
                   onClick={() => setIsPreviewModalOpen(false)}
@@ -648,13 +729,130 @@ export default function AddTransactionForm({
                   <img
                     src={previewUrl}
                     alt="Full receipt preview"
-                    style={{
-                      width: previewZoom === 1 ? 'auto' : `${Math.round(previewZoom * 100)}%`,
-                    }}
-                    className="max-h-full object-contain rounded-lg shadow-sm transition-all duration-150"
+                    className="max-w-full max-h-full object-contain rounded-lg shadow-sm"
                   />
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hash-Only Duplicate Receipt Confirmation Modal */}
+      {duplicateModalInfo && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+          onClick={() => setDuplicateModalInfo(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                <AlertTriangle size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-slate-900">Duplicate Receipt Detected</h3>
+                <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                  This exact receipt file has already been uploaded.
+                  {duplicateModalInfo.matchedTransaction && (
+                    <>
+                      {' '}
+                      Matched with{' '}
+                      <span className="font-bold text-slate-900">
+                        {duplicateModalInfo.matchedTransaction.title}
+                      </span>{' '}
+                      (${Number(duplicateModalInfo.matchedTransaction.amount).toFixed(2)} on{' '}
+                      {duplicateModalInfo.matchedTransaction.date}).
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <label className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={markAsDuplicate}
+                onChange={(e) => setMarkAsDuplicate(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-amber-600"
+              />
+              <span className="text-xs text-amber-900 leading-snug">
+                <span className="font-bold">Keep Duplicate tag</span> — mark this receipt as a
+                duplicate in Receipt Manager (uncheck to save as normal).
+              </span>
+            </label>
+
+            <div className="mt-5 flex items-center justify-end gap-2.5">
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => setDuplicateModalInfo(null)}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => {
+                  const fd = duplicateModalInfo.formData;
+                  fd.set('save_as_duplicate', markAsDuplicate ? 'true' : 'false');
+                  const wasEdit = duplicateModalInfo.isEdit;
+                  setDuplicateModalInfo(null);
+
+                  if (wasEdit && transaction?.id) {
+                    updateTxMutation.mutate(
+                      { id: transaction.id, formData: fd },
+                      {
+                        onSuccess: () => {
+                          enqueueSnackbar(
+                            markAsDuplicate
+                              ? 'Transaction updated and tagged as Duplicate'
+                              : 'Transaction updated as normal',
+                            { variant: markAsDuplicate ? 'warning' : 'success' }
+                          );
+                          if (onSuccess) onSuccess();
+                          else router.push('/transactions');
+                        },
+                        onError: (err: any) => {
+                          enqueueSnackbar(
+                            err?.response?.data?.error || 'Failed to update transaction',
+                            { variant: 'error' }
+                          );
+                        },
+                      }
+                    );
+                  } else {
+                    createTxMutation.mutate(fd, {
+                      onSuccess: () => {
+                        enqueueSnackbar(
+                          markAsDuplicate
+                            ? 'Transaction saved and tagged as Duplicate'
+                            : 'Transaction saved as normal',
+                          { variant: markAsDuplicate ? 'warning' : 'success' }
+                        );
+                        if (onSuccess) onSuccess();
+                        else router.push('/transactions');
+                      },
+                      onError: (err: any) => {
+                        enqueueSnackbar(
+                          err?.response?.data?.error || 'Failed to create transaction',
+                          { variant: 'error' }
+                        );
+                      },
+                    });
+                  }
+                }}
+                className={
+                  markAsDuplicate
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    : 'bg-[#159A1D] hover:bg-emerald-700 text-white'
+                }
+              >
+                {markAsDuplicate ? 'Save with Duplicate Tag' : 'Save as Normal'}
+              </Button>
             </div>
           </div>
         </div>

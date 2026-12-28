@@ -52,6 +52,7 @@ export function middleware(request: NextRequest) {
     '/dashboard',
     '/overview',
     '/transactions',
+    '/receipts',
     '/subscriptions',
     '/bills',
     '/payables',

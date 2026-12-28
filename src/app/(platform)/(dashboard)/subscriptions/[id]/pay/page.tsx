@@ -292,16 +292,16 @@ function PaymentFormInner({
           <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Transaction Type</label>
           <div className="flex items-center gap-6">
             <label className="flex items-center gap-3 cursor-pointer group">
-              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${type === 'expense' ? 'border-red-400' : 'border-slate-300'}`}>
-                {type === 'expense' && <div className="w-2.5 h-2.5 rounded-full bg-red-400" />}
+              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${type === 'expense' ? 'border-rose-500' : 'border-slate-300'}`}>
+                {type === 'expense' && <div className="w-2.5 h-2.5 rounded-full bg-rose-500" />}
               </div>
-              <span className={`font-bold text-sm ${type === 'expense' ? 'text-slate-800' : 'text-slate-400'}`}>Expense</span>
+              <span className={`font-bold text-sm ${type === 'expense' ? 'text-rose-700' : 'text-slate-400'}`}>Expense</span>
             </label>
             <label className="flex items-center gap-3 cursor-pointer group">
-              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${type === 'income' ? 'border-blue-400' : 'border-slate-300'}`}>
-                {type === 'income' && <div className="w-2.5 h-2.5 rounded-full bg-blue-400" />}
+              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${type === 'income' ? 'border-[#159A1D]' : 'border-slate-300'}`}>
+                {type === 'income' && <div className="w-2.5 h-2.5 rounded-full bg-[#159A1D]" />}
               </div>
-              <span className={`font-bold text-sm ${type === 'income' ? 'text-slate-800' : 'text-slate-400'}`}>Income</span>
+              <span className={`font-bold text-sm ${type === 'income' ? 'text-[#159A1D]' : 'text-slate-400'}`}>Income</span>
             </label>
           </div>
         </div>

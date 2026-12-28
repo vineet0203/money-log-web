@@ -176,3 +176,16 @@ export const useGetTransactionById = (id?: string | number) => {
     enabled: Boolean(id),
   });
 };
+
+export const useGetPaymentMethods = () => {
+  return useQuery({
+    queryKey: ['transactions', 'payment-methods'],
+    queryFn: async (): Promise<string[]> => {
+      const { data } = await api.get<{ success: boolean; data: string[] }>(
+        '/transactions/payment-methods'
+      );
+      return Array.isArray(data?.data) ? data.data : [];
+    },
+    staleTime: 1000 * 60 * 60, // 1 hour — static server list
+  });
+};
