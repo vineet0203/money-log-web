@@ -328,6 +328,7 @@ export default function BalanceTrackerList() {
             columns={columns}
             data={transactions}
             isLoading={isLoading}
+            onRowClick={(row) => router.push(`/transactions/${row.id}`)}
             pagination={{
               currentPage: page,
               totalPages,

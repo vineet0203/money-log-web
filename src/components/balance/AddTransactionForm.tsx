@@ -77,6 +77,12 @@ export default function AddTransactionForm({
   } | null>(null);
   const [markAsDuplicate, setMarkAsDuplicate] = useState(true);
   const [isCheckingHash, setIsCheckingHash] = useState(false);
+  const [duplicateReceiptMatch, setDuplicateReceiptMatch] = useState<{
+    id: number | null;
+    title: string;
+    amount: number;
+    date: string;
+  } | null>(null);
 
   const formatInitialDate = (dateVal?: any) => {
     if (!dateVal) return new Date().toISOString().split('T')[0];
@@ -151,7 +157,7 @@ export default function AddTransactionForm({
     }
   }, [setHeaderData, isModal, isEdit]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (!selected) return;
 
@@ -165,11 +171,39 @@ export default function AddTransactionForm({
     setFile(selected);
     setPreviewUrl(URL.createObjectURL(selected));
     setRemoveReceipt(false);
+    setDuplicateReceiptMatch(null);
+    setIsCheckingHash(true);
+    try {
+      const checkData = new FormData();
+      checkData.append('receipt', selected);
+      if (isEdit && transaction?.id) {
+        checkData.append('exclude_transaction_id', String(transaction.id));
+      }
+      const { data: checkRes } = await api.post('/transactions/check-receipt-hash', checkData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (checkRes?.isDuplicate) {
+        setDuplicateReceiptMatch(
+          checkRes.matchedTransaction || {
+            id: null,
+            title: 'Existing receipt',
+            amount: 0,
+            date: '',
+          }
+        );
+        enqueueSnackbar('Duplicate receipt detected. Save is disabled.', { variant: 'warning' });
+      }
+    } catch {
+      // Final submit check on backend still enforces duplicate protection
+    } finally {
+      setIsCheckingHash(false);
+    }
   };
 
   const handleRemoveReceipt = () => {
     setFile(null);
     setPreviewUrl(null);
+    setDuplicateReceiptMatch(null);
     if (isEdit && transaction?.receipt_url) {
       setRemoveReceipt(true);
     }
@@ -212,11 +246,16 @@ export default function AddTransactionForm({
           headers: { 'Content-Type': 'multipart/form-data' },
         });
         if (checkRes?.isDuplicate) {
-          setMarkAsDuplicate(true);
-          setDuplicateModalInfo({
-            formData,
-            isEdit,
-            matchedTransaction: checkRes.matchedTransaction || null,
+          setDuplicateReceiptMatch(
+            checkRes.matchedTransaction || {
+              id: null,
+              title: 'Existing receipt',
+              amount: 0,
+              date: '',
+            }
+          );
+          enqueueSnackbar('Duplicate receipt cannot be saved. Remove or replace the receipt.', {
+            variant: 'error',
           });
           setIsCheckingHash(false);
           return;
@@ -483,7 +522,11 @@ export default function AddTransactionForm({
                 <ArrowLeft size={17} />
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting} className="gap-2">
+              <Button
+                type="submit"
+                disabled={isSubmitting || isCheckingHash || Boolean(duplicateReceiptMatch)}
+                className="gap-2"
+              >
                 {isSubmitting ? (
                   <Loader2 size={17} className="animate-spin" />
                 ) : (
@@ -579,6 +622,32 @@ export default function AddTransactionForm({
                     </button>
                   )}
                 </div>
+                {duplicateReceiptMatch && (
+                  <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle size={15} className="mt-0.5 shrink-0 text-rose-600" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-rose-900">Duplicate Receipt Detected</p>
+                        <p className="mt-0.5">
+                          This receipt is already stored
+                          {duplicateReceiptMatch.title
+                            ? ` ("${duplicateReceiptMatch.title}")`
+                            : ''}
+                          . Remove or replace it to save.
+                        </p>
+                        {duplicateReceiptMatch.id && (
+                          <button
+                            type="button"
+                            onClick={() => router.push(`/transactions/${duplicateReceiptMatch.id}`)}
+                            className="mt-1.5 font-bold text-rose-700 underline hover:text-rose-900"
+                          >
+                            View existing transaction
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

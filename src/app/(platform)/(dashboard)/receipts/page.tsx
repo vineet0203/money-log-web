@@ -120,6 +120,16 @@ export default function ReceiptsPage() {
   const [reviewZoom, setReviewZoom] = useState(1);
   const [duplicateConfirmStep, setDuplicateConfirmStep] = useState(false);
   const [isDuplicatesModalOpen, setIsDuplicatesModalOpen] = useState(false);
+  const [duplicateBlockedInfo, setDuplicateBlockedInfo] = useState<{
+    message: string;
+    transactions: Array<{
+      id: number;
+      title: string;
+      amount: number;
+      date: string;
+      type: 'expense' | 'income';
+    }>;
+  } | null>(null);
 
   // Existing receipt inspector modal
   const [inspectReceipt, setInspectReceipt] = useState<ReceiptItem | null>(null);
@@ -193,8 +203,22 @@ export default function ReceiptsPage() {
       setReviewZoom(1);
       setDuplicateConfirmStep(false);
     } catch (err: any) {
+      const data = err?.response?.data;
+      if (err?.response?.status === 409 && data?.isDuplicate) {
+        closePendingModal();
+        const txs = Array.isArray(data.matchedTransactions)
+          ? data.matchedTransactions
+          : data.matchedTransaction
+          ? [data.matchedTransaction]
+          : [];
+        setDuplicateBlockedInfo({
+          message: data.error || 'This is a duplicate receipt and is already stored.',
+          transactions: txs,
+        });
+        return;
+      }
       enqueueSnackbar(
-        err?.response?.data?.error || err?.message || 'Failed to process receipt with AI.',
+        data?.error || err?.message || 'Failed to process receipt with AI.',
         { variant: 'error' }
       );
     }
@@ -1733,6 +1757,84 @@ export default function ReceiptsPage() {
                   Delete Receipt &amp; Transaction
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Duplicate Upload Blocked Modal with Matching Transaction List */}
+      {duplicateBlockedInfo && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setDuplicateBlockedInfo(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                <AlertTriangle size={20} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-slate-900">Duplicate Receipt</h3>
+                <p className="mt-1 text-sm text-slate-600">{duplicateBlockedInfo.message}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDuplicateBlockedInfo(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {duplicateBlockedInfo.transactions.length > 0 ? (
+              <div className="mt-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  Matching Transaction(s)
+                </p>
+                <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+                  {duplicateBlockedInfo.transactions.map((tx) => (
+                    <button
+                      key={tx.id}
+                      type="button"
+                      onClick={() => {
+                        setDuplicateBlockedInfo(null);
+                        router.push(`/transactions/${tx.id}`);
+                      }}
+                      className="w-full flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left hover:border-[#159A1D] hover:bg-emerald-50/40 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate">{tx.title}</p>
+                        <p className="text-xs text-slate-500 capitalize">
+                          {formatFolderLabel(tx.date)} &bull; {tx.type}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-sm font-black text-slate-900">
+                          ${Number(tx.amount || 0).toFixed(2)}
+                        </span>
+                        <ArrowUpRight size={15} className="text-[#159A1D]" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="mt-4 text-xs text-slate-500">
+                This receipt is already stored in your Receipt Manager.
+              </p>
+            )}
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setDuplicateBlockedInfo(null)}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>
