@@ -31,11 +31,18 @@ export interface ReceiptItem {
   createdAt: string;
 }
 
-export interface ReceiptFolder {
+export interface ReceiptFolderSummary {
   date: string;
   count: number;
   total: number;
-  items: ReceiptItem[];
+}
+
+export interface ReceiptPaginationMeta {
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  itemsPerPage: number;
+  hasNextPage: boolean;
 }
 
 export interface ReceiptsOverviewResponse {
@@ -47,7 +54,17 @@ export interface ReceiptsOverviewResponse {
   };
   recent: ReceiptItem[];
   duplicates?: ReceiptItem[];
-  folders: ReceiptFolder[];
+}
+
+export interface ReceiptFoldersResponse {
+  data: ReceiptFolderSummary[];
+  pagination: ReceiptPaginationMeta;
+}
+
+export interface FolderReceiptsResponse {
+  date: string;
+  data: ReceiptItem[];
+  pagination: ReceiptPaginationMeta;
 }
 
 export interface ScanReceiptResponse {
@@ -94,6 +111,52 @@ export const useGetReceiptsOverview = () => {
   });
 };
 
+export const useGetReceiptFolders = (
+  page: number = 1,
+  limit: number = 24,
+  search: string = '',
+  datePreset: 'all' | 'today' | '7d' | '30d' | 'custom' = 'all',
+  date: string = ''
+) => {
+  return useQuery<ReceiptFoldersResponse>({
+    queryKey: ['receiptFolders', page, limit, search, datePreset, date],
+    queryFn: async () => {
+      const { data } = await api.get<ReceiptFoldersResponse>('/receipts/folders', {
+        params: {
+          page,
+          limit,
+          datePreset,
+          ...(date ? { date } : {}),
+          ...(search.trim() ? { search: search.trim() } : {}),
+        },
+      });
+      return data;
+    },
+  });
+};
+
+export const useGetFolderReceipts = (
+  folderDate: string | null,
+  page: number = 1,
+  limit: number = 18,
+  search: string = ''
+) => {
+  return useQuery<FolderReceiptsResponse>({
+    queryKey: ['folderReceipts', folderDate, page, limit, search],
+    enabled: Boolean(folderDate),
+    queryFn: async () => {
+      const { data } = await api.get<FolderReceiptsResponse>(`/receipts/folders/${folderDate}`, {
+        params: {
+          page,
+          limit,
+          ...(search.trim() ? { search: search.trim() } : {}),
+        },
+      });
+      return data;
+    },
+  });
+};
+
 export const useScanReceipt = () => {
   return useMutation<ScanReceiptResponse, any, File>({
     mutationFn: async (file: File) => {
@@ -132,6 +195,8 @@ export const useConfirmReceipt = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['receiptsOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['receiptFolders'] });
+      queryClient.invalidateQueries({ queryKey: ['folderReceipts'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['transactionStats'] });
       queryClient.invalidateQueries({ queryKey: ['categories'] });
@@ -150,6 +215,8 @@ export const useDeleteReceipt = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['receiptsOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['receiptFolders'] });
+      queryClient.invalidateQueries({ queryKey: ['folderReceipts'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
     },
   });
@@ -164,6 +231,8 @@ export const useDeleteReceiptFolder = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['receiptsOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['receiptFolders'] });
+      queryClient.invalidateQueries({ queryKey: ['folderReceipts'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
     },
   });

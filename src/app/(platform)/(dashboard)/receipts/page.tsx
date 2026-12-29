@@ -41,6 +41,8 @@ import {
   useConfirmReceipt,
   useDeleteReceipt,
   useDeleteReceiptFolder,
+  useGetFolderReceipts,
+  useGetReceiptFolders,
   useGetReceiptsOverview,
   useScanReceipt,
 } from '@/hooks/queries/receipts';
@@ -80,6 +82,22 @@ export default function ReceiptsPage() {
   const [datePreset, setDatePreset] = useState<'all' | 'today' | '7d' | '30d' | 'custom'>('all');
   const [customDate, setCustomDate] = useState('');
   const [explorerView, setExplorerView] = useState<'grid' | 'list'>('grid');
+  const [folderPage, setFolderPage] = useState(1);
+  const [filePage, setFilePage] = useState(1);
+
+  const { data: foldersRes, isLoading: isFoldersLoading } = useGetReceiptFolders(
+    folderPage,
+    24,
+    explorerSearch,
+    datePreset,
+    customDate
+  );
+  const { data: folderFilesRes, isLoading: isFolderFilesLoading } = useGetFolderReceipts(
+    openFolderDate,
+    filePage,
+    18,
+    explorerSearch
+  );
 
   // Step 1: Pre-upload preview & confirmation before sending to AI
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -237,46 +255,13 @@ export default function ReceiptsPage() {
     [allCategories, reviewType]
   );
 
-  const allFolders = overview?.folders ?? [];
   const latestFiveReceipts = overview?.recent ?? [];
   const duplicateReceipts = overview?.duplicates ?? [];
 
-  const filteredFolders = useMemo(() => {
-    const q = explorerSearch.trim().toLowerCase();
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const daysAgoStr = (days: number) => {
-      const d = new Date();
-      d.setDate(d.getDate() - days);
-      return d.toISOString().slice(0, 10);
-    };
-
-    return allFolders.filter((f) => {
-      if (datePreset === 'today' && f.date !== todayStr) return false;
-      if (datePreset === '7d' && f.date < daysAgoStr(7)) return false;
-      if (datePreset === '30d' && f.date < daysAgoStr(30)) return false;
-      if (datePreset === 'custom' && customDate && f.date !== customDate) return false;
-
-      if (!q) return true;
-      return f.items.some(
-        (i) =>
-          i.merchantName.toLowerCase().includes(q) ||
-          i.fileName.toLowerCase().includes(q)
-      );
-    });
-  }, [allFolders, explorerSearch, datePreset, customDate]);
-
-  const openFolderFiles = useMemo(() => {
-    if (!openFolderDate) return [];
-    const folder = allFolders.find((f) => f.date === openFolderDate);
-    const items = folder?.items ?? [];
-    const q = explorerSearch.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (r) =>
-        r.merchantName.toLowerCase().includes(q) ||
-        r.fileName.toLowerCase().includes(q)
-    );
-  }, [allFolders, openFolderDate, explorerSearch]);
+  const filteredFolders = foldersRes?.data ?? [];
+  const foldersPagination = foldersRes?.pagination;
+  const openFolderFiles = folderFilesRes?.data ?? [];
+  const filesPagination = folderFilesRes?.pagination;
 
   const handleConfirmDeleteFolder = async () => {
     if (!folderToDelete) return;
@@ -567,7 +552,11 @@ export default function ReceiptsPage() {
             <div className="flex items-center gap-2">
               <SearchInput
                 value={explorerSearch}
-                onChange={setExplorerSearch}
+                onChange={(val) => {
+                  setExplorerSearch(val);
+                  setFolderPage(1);
+                  setFilePage(1);
+                }}
                 placeholder="Search merchant or title..."
                 className="w-full md:w-56"
               />
@@ -635,6 +624,7 @@ export default function ReceiptsPage() {
                     onClick={() => {
                       setDatePreset(preset.id);
                       setCustomDate('');
+                      setFolderPage(1);
                     }}
                     className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                       datePreset === preset.id
@@ -652,6 +642,7 @@ export default function ReceiptsPage() {
                     onChange={(val) => {
                       setCustomDate(val);
                       setDatePreset(val ? 'custom' : 'all');
+                      setFolderPage(1);
                     }}
                     placeholder="Pick date"
                     className="!py-2 !text-xs"
@@ -660,7 +651,9 @@ export default function ReceiptsPage() {
               </div>
 
               <span className="text-xs font-medium text-slate-400">
-                Showing {filteredFolders.length} of {allFolders.length} folders
+                {foldersPagination
+                  ? `Showing ${filteredFolders.length} of ${foldersPagination.totalItems} folders`
+                  : `Showing ${filteredFolders.length} folders`}
               </span>
             </div>
           )}
@@ -668,7 +661,11 @@ export default function ReceiptsPage() {
 
         <div className="max-h-[380px] overflow-y-auto p-3.5 bg-white">
           {!openFolderDate ? (
-            filteredFolders.length === 0 ? (
+            isFoldersLoading ? (
+              <div className="py-12 flex justify-center">
+                <Loader2 size={22} className="animate-spin text-[#159A1D]" />
+              </div>
+            ) : filteredFolders.length === 0 ? (
               <div className="py-12 text-center">
                 <FolderOpen size={32} className="mx-auto text-slate-300 mb-2" />
                 <p className="text-xs font-semibold text-slate-500">
@@ -683,6 +680,7 @@ export default function ReceiptsPage() {
                     onClick={() => {
                       setOpenFolderDate(folder.date);
                       setExplorerSearch('');
+                      setFilePage(1);
                     }}
                     className="group flex items-center justify-between gap-2.5 cursor-pointer rounded-xl border border-slate-200/80 bg-slate-50/40 px-3 py-2.5 transition-all hover:border-[#159A1D] hover:bg-emerald-50/40"
                   >
@@ -732,6 +730,7 @@ export default function ReceiptsPage() {
                       onClick={() => {
                         setOpenFolderDate(folder.date);
                         setExplorerSearch('');
+                        setFilePage(1);
                       }}
                       className="grid grid-cols-[1.5fr_90px_110px_48px] items-center px-3.5 py-2.5 text-xs cursor-pointer hover:bg-emerald-50/40 transition-colors"
                     >
@@ -763,6 +762,10 @@ export default function ReceiptsPage() {
                 </div>
               </div>
             )
+          ) : isFolderFilesLoading ? (
+            <div className="py-12 flex justify-center">
+              <Loader2 size={22} className="animate-spin text-[#159A1D]" />
+            </div>
           ) : openFolderFiles.length === 0 ? (
             <div className="py-12 text-center">
               <Receipt size={30} className="mx-auto text-slate-300 mb-2" />
@@ -835,6 +838,42 @@ export default function ReceiptsPage() {
             </div>
           )}
         </div>
+
+        {/* Explorer Pagination Footer */}
+        {(() => {
+          const activeMeta = openFolderDate ? filesPagination : foldersPagination;
+          const activePage = openFolderDate ? filePage : folderPage;
+          const setActivePage = openFolderDate ? setFilePage : setFolderPage;
+          if (!activeMeta || activeMeta.totalItems === 0) return null;
+
+          return (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600">
+              <span>
+                Page <span className="font-bold text-slate-900">{activeMeta.currentPage}</span> of{' '}
+                <span className="font-bold text-slate-900">{activeMeta.totalPages}</span> (
+                {activeMeta.totalItems} {openFolderDate ? 'receipts' : 'folders'})
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={activePage <= 1}
+                  onClick={() => setActivePage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={!activeMeta.hasNextPage}
+                  onClick={() => setActivePage((p) => p + 1)}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* STEP 1 MODAL: Pre-Upload Preview & Confirm AI Processing */}
