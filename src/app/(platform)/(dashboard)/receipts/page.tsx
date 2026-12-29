@@ -241,7 +241,7 @@ export default function ReceiptsPage() {
 
       setScanResult(null);
       setDuplicateConfirmStep(false);
-      router.push('/transactions');
+      router.push(`/transactions?date=${encodeURIComponent(reviewDate)}`);
     } catch (err: any) {
       enqueueSnackbar(
         err?.response?.data?.error || 'Failed to save transaction.',
@@ -263,12 +263,17 @@ export default function ReceiptsPage() {
   const openFolderFiles = folderFilesRes?.data ?? [];
   const filesPagination = folderFilesRes?.pagination;
 
-  const handleConfirmDeleteFolder = async () => {
+  const handleConfirmDeleteFolder = async (deleteTransaction = false) => {
     if (!folderToDelete) return;
     try {
-      await deleteFolderMutation.mutateAsync(folderToDelete);
+      await deleteFolderMutation.mutateAsync({ date: folderToDelete, deleteTransaction });
       if (openFolderDate === folderToDelete) setOpenFolderDate(null);
-      enqueueSnackbar(`Deleted folder ${formatFolderLabel(folderToDelete)}.`, { variant: 'info' });
+      enqueueSnackbar(
+        deleteTransaction
+          ? `Deleted folder ${formatFolderLabel(folderToDelete)} and its associated transactions.`
+          : `Deleted folder ${formatFolderLabel(folderToDelete)}. Financial transactions were kept.`,
+        { variant: 'info' }
+      );
     } catch (err: any) {
       enqueueSnackbar(err?.response?.data?.error || 'Failed to delete folder.', { variant: 'error' });
     } finally {
@@ -276,12 +281,17 @@ export default function ReceiptsPage() {
     }
   };
 
-  const handleConfirmDeleteReceipt = async () => {
+  const handleConfirmDeleteReceipt = async (deleteTransaction = false) => {
     if (!receiptToDelete) return;
     try {
-      await deleteReceiptMutation.mutateAsync(receiptToDelete.id);
+      await deleteReceiptMutation.mutateAsync({ id: receiptToDelete.id, deleteTransaction });
       if (inspectReceipt?.id === receiptToDelete.id) setInspectReceipt(null);
-      enqueueSnackbar(`Deleted receipt "${receiptToDelete.fileName}".`, { variant: 'info' });
+      enqueueSnackbar(
+        deleteTransaction
+          ? `Deleted receipt "${receiptToDelete.fileName}" and its associated transaction.`
+          : `Deleted receipt "${receiptToDelete.fileName}". Financial transaction was kept.`,
+        { variant: 'info' }
+      );
     } catch (err: any) {
       enqueueSnackbar(err?.response?.data?.error || 'Failed to delete receipt.', {
         variant: 'error',
@@ -1643,32 +1653,89 @@ export default function ReceiptsPage() {
       )}
 
       {/* Delete Folder Confirmation */}
-      <ConfirmDialog
-        isOpen={Boolean(folderToDelete)}
-        onClose={() => setFolderToDelete(null)}
-        onConfirm={handleConfirmDeleteFolder}
-        title="Delete Receipt Folder?"
-        description={`This will permanently delete all receipt images in the ${
-          folderToDelete ? formatFolderLabel(folderToDelete) : ''
-        } folder. Your financial transactions will remain intact.`}
-        confirmText="Delete Folder"
-        cancelText="Cancel"
-        variant="danger"
-        isLoading={deleteFolderMutation.isPending}
-      />
+      {folderToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-text-primary">Delete Receipt Folder?</h3>
+            <p className="mt-2 text-sm text-text-secondary">
+              This will permanently delete all receipt images in the{' '}
+              <span className="font-semibold text-text-primary">
+                {formatFolderLabel(folderToDelete)}
+              </span>{' '}
+              folder. Your financial transactions will <strong className="text-text-primary">not</strong> be deleted unless you choose to delete them as well.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setFolderToDelete(null)}
+                disabled={deleteFolderMutation.isPending}
+                className="rounded-lg border border-border-subtle px-4 py-2 text-sm font-medium text-text-secondary hover:bg-surface-hover"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleConfirmDeleteFolder(false)}
+                disabled={deleteFolderMutation.isPending}
+                className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+              >
+                Delete Folder Only
+              </button>
+              <button
+                type="button"
+                onClick={() => handleConfirmDeleteFolder(true)}
+                disabled={deleteFolderMutation.isPending}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                Delete Folder &amp; Transactions
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Single Receipt Confirmation */}
-      <ConfirmDialog
-        isOpen={Boolean(receiptToDelete)}
-        onClose={() => setReceiptToDelete(null)}
-        onConfirm={handleConfirmDeleteReceipt}
-        title="Delete Receipt?"
-        description={`Remove "${receiptToDelete?.fileName || 'this receipt'}" from your receipt collection?`}
-        confirmText="Delete"
-        cancelText="Cancel"
-        variant="danger"
-        isLoading={deleteReceiptMutation.isPending}
-      />
+      {receiptToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-text-primary">Delete Receipt?</h3>
+            <p className="mt-2 text-sm text-text-secondary">
+              Remove &ldquo;{receiptToDelete.fileName}&rdquo; from your receipt collection?
+              {receiptToDelete.transactionId
+                ? ' Your associated financial transaction will not be deleted unless you choose to delete it.'
+                : ' No financial transaction is linked to this receipt.'}
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setReceiptToDelete(null)}
+                disabled={deleteReceiptMutation.isPending}
+                className="rounded-lg border border-border-subtle px-4 py-2 text-sm font-medium text-text-secondary hover:bg-surface-hover"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleConfirmDeleteReceipt(false)}
+                disabled={deleteReceiptMutation.isPending}
+                className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+              >
+                Delete Receipt Only
+              </button>
+              {receiptToDelete.transactionId && (
+                <button
+                  type="button"
+                  onClick={() => handleConfirmDeleteReceipt(true)}
+                  disabled={deleteReceiptMutation.isPending}
+                  className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                >
+                  Delete Receipt &amp; Transaction
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

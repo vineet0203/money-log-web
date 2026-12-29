@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Plus,
   ArrowDownCircle,
@@ -30,16 +30,28 @@ import { useQueryTab } from '@/hooks/useQueryTab';
 
 export default function BalanceTrackerList() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const dateParam = searchParams.get('date');
   const { setHeaderData } = useAppData();
 
-  // Default date range: last 30 days (today - 29 days to today)
+  // Default date range: ?date=YYYY-MM-DD if provided, otherwise last 30 days
   const [dateRange, setDateRange] = useState(() => {
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      return { startDate: dateParam, endDate: dateParam };
+    }
     const today = new Date();
     return {
       startDate: format(subDays(today, 29), 'yyyy-MM-dd'),
       endDate: format(today, 'yyyy-MM-dd'),
     };
   });
+
+  useEffect(() => {
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      setDateRange({ startDate: dateParam, endDate: dateParam });
+      setPage(1);
+    }
+  }, [dateParam]);
 
   const [activeTab, setActiveTab] = useQueryTab<string>('tab', 'All', ['All', 'Income', 'Expense']);
   const [search, setSearch] = useState('');
