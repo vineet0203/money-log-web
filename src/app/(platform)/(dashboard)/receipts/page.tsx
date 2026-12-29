@@ -34,6 +34,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { PaymentMethodSelect } from '@/components/ui/PaymentMethodSelect';
 import { SearchInput } from '@/components/ui/SearchInput';
+import PdfIframePreview from '@/components/common/PdfIframePreview';
 import { useGetCategories } from '@/hooks/queries/categories';
 import {
   ReceiptItem,
@@ -954,8 +955,8 @@ export default function ReceiptsPage() {
                     height: `${Math.round(68 * pendingZoom)}vh`,
                   }}
                 >
-                  <iframe
-                    src={`${pendingPreviewUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                  <PdfIframePreview
+                    src={pendingPreviewUrl}
                     title="Receipt PDF Preview"
                     className="w-full h-full rounded-lg border border-slate-200 bg-white"
                   />
@@ -1065,8 +1066,8 @@ export default function ReceiptsPage() {
                           height: `${Math.round(66 * reviewZoom)}vh`,
                         }}
                       >
-                        <iframe
-                          src={`${scanResult.receipt.fileUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                        <PdfIframePreview
+                          src={scanResult.receipt.fileUrl}
                           title="Scanned Receipt PDF"
                           className="w-full h-full rounded-lg border border-slate-200 bg-white"
                         />
@@ -1541,8 +1542,8 @@ export default function ReceiptsPage() {
                         height: `${Math.round(70 * previewZoom)}vh`,
                       }}
                     >
-                      <iframe
-                        src={`${inspectReceipt.fileUrl.split('#')[0]}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                      <PdfIframePreview
+                        src={inspectReceipt.fileUrl}
                         title="Receipt PDF"
                         className="w-full h-full rounded-lg border border-slate-200 bg-white"
                       />

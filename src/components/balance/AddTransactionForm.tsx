@@ -10,6 +10,7 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { Select } from '@/components/ui/Select';
 import { PaymentMethodSelect } from '@/components/ui/PaymentMethodSelect';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import PdfIframePreview from '@/components/common/PdfIframePreview';
 import { useAppData } from '@/providers/AppDataProvider';
 import { useGetCategories } from '@/hooks/queries/categories';
 import { useCreateTransaction, useUpdateTransaction } from '@/hooks/queries/transactions';
@@ -546,29 +547,21 @@ export default function AddTransactionForm({
                 </div>
                 <div className="flex-1 relative w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50/40 min-h-[280px]">
                   {isPdf ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-                      <FileText className="text-[#159A1D] mb-2" size={44} />
-                      <span className="text-xs font-bold text-slate-700">PDF Document</span>
-                      <div className="mt-3 flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={openPreviewModal}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#159A1D] text-white text-xs font-semibold hover:bg-emerald-700 transition-colors"
-                        >
-                          <Eye size={14} />
-                          Preview
-                        </button>
-                        {previewUrl.startsWith('http') && (
-                          <a
-                            href={previewUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-xs text-[#159A1D] underline font-semibold"
-                          >
-                            Open in tab
-                          </a>
-                        )}
-                      </div>
+                    <div className="absolute inset-0 w-full h-full bg-white">
+                      <PdfIframePreview
+                        src={previewUrl}
+                        title="Receipt PDF Preview"
+                        className="w-full h-full border-0 bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={openPreviewModal}
+                        className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/75 text-white text-xs font-semibold hover:bg-slate-900 transition-colors shadow-sm"
+                        title="Open full PDF preview"
+                      >
+                        <Eye size={13} />
+                        Expand
+                      </button>
                     </div>
                   ) : (
                     <button
@@ -718,8 +711,8 @@ export default function AddTransactionForm({
                       height: `${Math.round(74 * previewZoom)}vh`,
                     }}
                   >
-                    <iframe
-                      src={`${previewUrl.split('#')[0]}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                    <PdfIframePreview
+                      src={previewUrl}
                       title="Receipt PDF Preview"
                       className="w-full h-full rounded-lg border border-slate-200 bg-white"
                     />
