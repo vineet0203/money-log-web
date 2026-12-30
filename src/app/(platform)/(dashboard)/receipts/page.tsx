@@ -110,6 +110,7 @@ export default function ReceiptsPage() {
   const [reviewMerchant, setReviewMerchant] = useState('');
   const [reviewAmount, setReviewAmount] = useState('');
   const [reviewDate, setReviewDate] = useState('');
+  const [reviewTime, setReviewTime] = useState('');
   const [reviewType, setReviewType] = useState<'expense' | 'income'>('expense');
   const [reviewCategoryId, setReviewCategoryId] = useState<string>('');
   const [createSuggestedCat, setCreateSuggestedCat] = useState(false);
@@ -186,6 +187,13 @@ export default function ReceiptsPage() {
       setReviewMerchant(res.extracted.merchantName || '');
       setReviewAmount(res.extracted.amount ? String(res.extracted.amount) : '');
       setReviewDate(res.extracted.receiptDate || new Date().toISOString().slice(0, 10));
+      const nowForFallback = new Date();
+      const fallbackTime = `${String(nowForFallback.getHours()).padStart(2, '0')}:${String(nowForFallback.getMinutes()).padStart(2, '0')}`;
+      setReviewTime(
+        res.extracted.receiptTime
+          ? String(res.extracted.receiptTime).slice(0, 5)
+          : fallbackTime
+      );
       setReviewType(res.extracted.type || 'expense');
       setReviewCategoryId(
         res.extracted.matchedCategoryId ? String(res.extracted.matchedCategoryId) : ''
@@ -246,6 +254,7 @@ export default function ReceiptsPage() {
         merchantName: reviewMerchant.trim() || 'Scanned Receipt',
         amount: amt,
         receiptDate: reviewDate,
+        receiptTime: reviewTime || null,
         type: reviewType,
         categoryId: !createSuggestedCat && reviewCategoryId ? Number(reviewCategoryId) : null,
         createCategory: createSuggestedCat && Boolean(suggestedCatName.trim()),
@@ -1109,7 +1118,7 @@ export default function ReceiptsPage() {
 
               {/* Right Editable AI Details */}
               <div className="border-t lg:border-t-0 lg:border-l border-slate-200 bg-white p-5 overflow-y-auto space-y-4">
-                {scanResult.isDuplicate && (
+                {(scanResult.isDuplicate || scanResult.duplicateReason) && (
                   <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2">
                     <div className="flex items-start gap-2 text-amber-800">
                       <AlertTriangle size={16} className="shrink-0 mt-0.5" />
@@ -1182,7 +1191,7 @@ export default function ReceiptsPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">
                         Amount ($)
@@ -1204,6 +1213,17 @@ export default function ReceiptsPage() {
                         value={reviewDate}
                         onChange={setReviewDate}
                         className="!py-2.5 !text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">
+                        Receipt Time
+                      </label>
+                      <input
+                        type="time"
+                        value={reviewTime}
+                        onChange={(e) => setReviewTime(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-[#159A1D] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1354,7 +1374,7 @@ export default function ReceiptsPage() {
                     Discard
                   </button>
 
-                  {scanResult.isDuplicate && (
+                  {(scanResult.isDuplicate || scanResult.duplicateReason) && (
                     <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-[11px] font-bold text-rose-700">
                       <AlertTriangle size={13} />
                       {duplicateConfirmStep ? 'Confirm again to save' : 'Duplicate detected'}

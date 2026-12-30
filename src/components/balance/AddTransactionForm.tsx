@@ -25,6 +25,7 @@ const transactionSchema = z.object({
   title: z.string().min(1, "Title is required"),
   amount: z.string().min(1, "Amount is required").refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, "Amount must be greater than 0"),
   date: z.string().min(1, "Date is required"),
+  receiptTime: z.string().optional(),
   category: z.string().min(1, "Category is required"),
   paymentMethod: z.string().max(100).optional(),
   notes: z.string().optional()
@@ -95,6 +96,15 @@ export default function AddTransactionForm({
     return new Date().toISOString().split('T')[0];
   };
 
+  const formatInitialTime = (timeVal?: any) => {
+    if (typeof timeVal === 'string' && /^\d{1,2}:\d{2}/.test(timeVal.trim())) {
+      const [hh, mm] = timeVal.trim().split(':');
+      return `${hh.padStart(2, '0')}:${mm.padStart(2, '0')}`;
+    }
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  };
+
   const {
     register,
     handleSubmit,
@@ -110,6 +120,7 @@ export default function AddTransactionForm({
       title: transaction?.title || '',
       amount: transaction?.amount !== undefined ? String(transaction.amount) : '',
       date: formatInitialDate(transaction?.date),
+      receiptTime: formatInitialTime(transaction?.receipt_time),
       category: transaction?.category_id ? String(transaction.category_id) : '',
       paymentMethod: transaction?.payment_method || '',
       notes: transaction?.description || transaction?.notes || '',
@@ -138,6 +149,7 @@ export default function AddTransactionForm({
         title: transaction.title || '',
         amount: transaction.amount !== undefined ? String(transaction.amount) : '',
         date: formatInitialDate(transaction.date),
+        receiptTime: formatInitialTime(transaction.receipt_time),
         category: transaction.category_id ? String(transaction.category_id) : '',
         notes: transaction.description || transaction.notes || '',
       });
@@ -223,6 +235,9 @@ export default function AddTransactionForm({
     formData.append('amount', isSubscriptionLinked ? String(transaction.amount) : data.amount);
     formData.append('type', isSubscriptionLinked ? transaction.type : data.type);
     formData.append('date', isSubscriptionLinked ? formatInitialDate(transaction.date) : data.date);
+    if (data.receiptTime) {
+      formData.append('receipt_time', data.receiptTime);
+    }
     if (data.category) {
       formData.append('category_id', data.category);
     }
@@ -459,6 +474,16 @@ export default function AddTransactionForm({
                         error={errors.date?.message}
                       />
                     )}
+                  />
+                </div>
+
+                <div>
+                  <Input
+                    label="Time"
+                    type="time"
+                    disabled={isSubscriptionLinked}
+                    className={isSubscriptionLinked ? "bg-slate-100 text-slate-500 cursor-not-allowed" : ""}
+                    {...register('receiptTime')}
                   />
                 </div>
 
