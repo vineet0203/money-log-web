@@ -1,5 +1,5 @@
-export const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-export const MAX_UPLOAD_SIZE_LABEL = '5MB';
+export const MAX_UPLOAD_SIZE_BYTES = 35 * 1024 * 1024; // 35 MB
+export const MAX_UPLOAD_SIZE_LABEL = '35MB';
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
