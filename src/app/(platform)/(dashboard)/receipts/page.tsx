@@ -186,7 +186,8 @@ export default function ReceiptsPage() {
       setScanResult(res);
       setReviewMerchant(res.extracted.merchantName || '');
       setReviewAmount(res.extracted.amount ? String(res.extracted.amount) : '');
-      setReviewDate(res.extracted.receiptDate || new Date().toISOString().slice(0, 10));
+      const finalDate = res.extracted.receiptDate || new Date().toISOString().slice(0, 10);
+      setReviewDate(finalDate);
       const nowForFallback = new Date();
       const fallbackTime = `${String(nowForFallback.getHours()).padStart(2, '0')}:${String(nowForFallback.getMinutes()).padStart(2, '0')}`;
       setReviewTime(
@@ -1191,7 +1192,7 @@ export default function ReceiptsPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">
                         Amount ($)
@@ -1207,22 +1208,16 @@ export default function ReceiptsPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">
-                        Receipt Date
-                      </label>
-                      <DatePicker
-                        value={reviewDate}
-                        onChange={setReviewDate}
-                        className="!py-2.5 !text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">
-                        Receipt Time
+                        Receipt Date &amp; Time
                       </label>
                       <input
-                        type="time"
-                        value={reviewTime}
-                        onChange={(e) => setReviewTime(e.target.value)}
+                        type="datetime-local"
+                        value={`${reviewDate || new Date().toISOString().slice(0, 10)}T${(reviewTime || '00:00').slice(0, 5)}`}
+                        onChange={(e) => {
+                          const [d, t] = e.target.value.split('T');
+                          if (d) setReviewDate(d);
+                          if (t) setReviewTime(t.slice(0, 5));
+                        }}
                         className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-[#159A1D] focus:outline-none"
                       />
                     </div>

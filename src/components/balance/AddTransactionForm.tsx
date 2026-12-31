@@ -24,8 +24,7 @@ const transactionSchema = z.object({
   type: z.enum(['expense', 'income']),
   title: z.string().min(1, "Title is required"),
   amount: z.string().min(1, "Amount is required").refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, "Amount must be greater than 0"),
-  date: z.string().min(1, "Date is required"),
-  receiptTime: z.string().optional(),
+  dateTime: z.string().min(1, "Date & time is required"),
   category: z.string().min(1, "Category is required"),
   paymentMethod: z.string().max(100).optional(),
   notes: z.string().optional()
@@ -105,6 +104,12 @@ export default function AddTransactionForm({
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   };
 
+  const formatInitialDateTime = (dateVal?: any, timeVal?: any) => {
+    const datePart = formatInitialDate(dateVal);
+    const timePart = formatInitialTime(timeVal);
+    return `${datePart}T${timePart}`;
+  };
+
   const {
     register,
     handleSubmit,
@@ -119,8 +124,7 @@ export default function AddTransactionForm({
       type: (transaction?.type === 'income' ? 'income' : 'expense') as 'expense' | 'income',
       title: transaction?.title || '',
       amount: transaction?.amount !== undefined ? String(transaction.amount) : '',
-      date: formatInitialDate(transaction?.date),
-      receiptTime: formatInitialTime(transaction?.receipt_time),
+      dateTime: formatInitialDateTime(transaction?.date, transaction?.receipt_time),
       category: transaction?.category_id ? String(transaction.category_id) : '',
       paymentMethod: transaction?.payment_method || '',
       notes: transaction?.description || transaction?.notes || '',
@@ -148,8 +152,7 @@ export default function AddTransactionForm({
         type: (transaction.type === 'income' ? 'income' : 'expense') as 'expense' | 'income',
         title: transaction.title || '',
         amount: transaction.amount !== undefined ? String(transaction.amount) : '',
-        date: formatInitialDate(transaction.date),
-        receiptTime: formatInitialTime(transaction.receipt_time),
+        dateTime: formatInitialDateTime(transaction.date, transaction.receipt_time),
         category: transaction.category_id ? String(transaction.category_id) : '',
         notes: transaction.description || transaction.notes || '',
       });
@@ -234,10 +237,13 @@ export default function AddTransactionForm({
     formData.append('title', data.title);
     formData.append('amount', isSubscriptionLinked ? String(transaction.amount) : data.amount);
     formData.append('type', isSubscriptionLinked ? transaction.type : data.type);
-    formData.append('date', isSubscriptionLinked ? formatInitialDate(transaction.date) : data.date);
-    if (data.receiptTime) {
-      formData.append('receipt_time', data.receiptTime);
-    }
+    const [pickedDate, pickedTimeRaw] = (data.dateTime || '').split('T');
+    const finalDate = isSubscriptionLinked
+      ? formatInitialDate(transaction.date)
+      : (pickedDate || formatInitialDate());
+    const finalTime = pickedTimeRaw ? `${pickedTimeRaw.slice(0, 5)}:00` : formatInitialTime();
+    formData.append('date', finalDate);
+    formData.append('receipt_time', finalTime);
     if (data.category) {
       formData.append('category_id', data.category);
     }
@@ -461,29 +467,14 @@ export default function AddTransactionForm({
                 </div>
 
                 <div>
-                  <Controller
-                    control={control}
-                    name="date"
-                    render={({ field }) => (
-                      <DatePicker
-                        label={isSubscriptionLinked ? "Date - Locked" : "Date"}
-                        value={field.value}
-                        required={true}
-                        disabled={isSubscriptionLinked}
-                        onChange={field.onChange}
-                        error={errors.date?.message}
-                      />
-                    )}
-                  />
-                </div>
-
-                <div>
                   <Input
-                    label="Time"
-                    type="time"
+                    label={isSubscriptionLinked ? "Date & Time - Locked" : "Date & Time"}
+                    type="datetime-local"
+                    required={true}
                     disabled={isSubscriptionLinked}
+                    error={errors.dateTime?.message}
                     className={isSubscriptionLinked ? "bg-slate-100 text-slate-500 cursor-not-allowed" : ""}
-                    {...register('receiptTime')}
+                    {...register('dateTime')}
                   />
                 </div>
 
