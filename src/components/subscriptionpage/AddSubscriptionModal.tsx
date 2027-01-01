@@ -59,7 +59,7 @@ export function AddSubscriptionModal({ isOpen, onClose, subscription }: Props) {
 
   const [errorMsg, setErrorMsg] = useState('');
 
-  const { data: categories = [] } = useGetCategories(type);
+  const { data: categories = [] } = useGetCategories();
   const { mutateAsync: addSubscription, isPending: isAdding } = useAddSubscription();
   const { mutateAsync: updateSubscription, isPending: isUpdating } = useUpdateSubscription();
 

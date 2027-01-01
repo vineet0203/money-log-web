@@ -132,18 +132,7 @@ export default function AddTransactionForm({
   });
 
   const selectedType = watch('type');
-  const selectedCategory = watch('category');
-  const { data: categories = [] } = useGetCategories(selectedType);
-
-  useEffect(() => {
-    if (
-      selectedCategory &&
-      categories.length > 0 &&
-      !categories.some((c) => c.id.toString() === selectedCategory)
-    ) {
-      setValue('category', '');
-    }
-  }, [selectedType, categories, selectedCategory, setValue]);
+  const { data: categories = [] } = useGetCategories();
 
   // Re-sync form default values if the transaction prop changes
   useEffect(() => {

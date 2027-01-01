@@ -6,20 +6,18 @@ export type CategoryType = 'expense' | 'income';
 export interface Category {
   id: number;
   name: string;
-  type: CategoryType;
+  type?: CategoryType;
   icon_name: string;
   color: string;
   budget_limit: string | null;
   spent_this_month: string;
 }
 
-export const useGetCategories = (type?: CategoryType) => {
+export const useGetCategories = (_type?: CategoryType) => {
   return useQuery({
-    queryKey: ['categories', type || 'all'],
+    queryKey: ['categories'],
     queryFn: async () => {
-      const { data } = await api.get<Category[]>('/categories', {
-        params: type ? { type } : undefined,
-      });
+      const { data } = await api.get<Category[]>('/categories');
       return data;
     },
   });

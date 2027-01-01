@@ -286,8 +286,8 @@ export default function ReceiptsPage() {
   };
 
   const categoriesForReviewType = useMemo(
-    () => allCategories.filter((c) => (c.type || 'expense') === reviewType),
-    [allCategories, reviewType]
+    () => allCategories,
+    [allCategories]
   );
 
   const latestFiveReceipts = overview?.recent ?? [];
