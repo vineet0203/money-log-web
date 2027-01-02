@@ -99,7 +99,11 @@ export default function DashboardPage() {
             <StatCard
               title="Income (This Month)"
               info="Month-to-date total of all income deposits received since the 1st of this month."
-              amount={dashboard ? formatSign(dashboard.todayIncome.thisMonth) : '$0.00'}
+              amount={
+                dashboard?.todayIncome
+                  ? formatSign(dashboard.todayIncome.thisMonth ?? 0)
+                  : '$0.00'
+              }
               amountColor="text-[#159A1D]"
               delta={
                 dashboard?.todayIncome?.delta !== null && dashboard?.todayIncome?.delta !== undefined
@@ -113,12 +117,16 @@ export default function DashboardPage() {
               metrics={[
                 {
                   label: 'Today',
-                  value: dashboard ? formatSign(dashboard.todayIncome.today) : '$0.00',
+                  value: dashboard?.todayIncome
+                    ? formatSign(dashboard.todayIncome.today ?? 0)
+                    : '$0.00',
                   valueColor: 'text-[#159A1D]',
                 },
                 {
                   label: 'This week',
-                  value: dashboard ? format(dashboard.todayIncome.thisWeek) : '$0.00',
+                  value: dashboard?.todayIncome
+                    ? format(dashboard.todayIncome.thisWeek ?? 0)
+                    : '$0.00',
                 },
               ]}
             />
@@ -127,7 +135,11 @@ export default function DashboardPage() {
             <StatCard
               title="Expenses (This Month)"
               info="Month-to-date total of all outgoing payments and recorded expenses for this month."
-              amount={dashboard ? formatSign(-dashboard.todayExpenses.thisMonth) : '$0.00'}
+              amount={
+                dashboard?.todayExpenses
+                  ? formatSign(-(dashboard.todayExpenses.thisMonth ?? 0))
+                  : '$0.00'
+              }
               amountColor="text-rose-600"
               delta={
                 dashboard?.todayExpenses?.delta !== null && dashboard?.todayExpenses?.delta !== undefined
@@ -142,12 +154,16 @@ export default function DashboardPage() {
               metrics={[
                 {
                   label: 'Today',
-                  value: dashboard ? formatSign(-dashboard.todayExpenses.today) : '$0.00',
+                  value: dashboard?.todayExpenses
+                    ? formatSign(-(dashboard.todayExpenses.today ?? 0))
+                    : '$0.00',
                   valueColor: 'text-rose-600',
                 },
                 {
                   label: 'This week',
-                  value: dashboard ? format(dashboard.todayExpenses.thisWeek) : '$0.00',
+                  value: dashboard?.todayExpenses
+                    ? format(dashboard.todayExpenses.thisWeek ?? 0)
+                    : '$0.00',
                 },
               ]}
             />
@@ -159,9 +175,13 @@ export default function DashboardPage() {
             <StatCard
               title="Net Cash Flow"
               info="Net cash movement (Total Income minus Total Expenses) across the current month."
-              amount={dashboard ? formatSign(dashboard.netProfit.monthly) : '$0.00'}
+              amount={
+                dashboard?.netProfit
+                  ? formatSign(dashboard.netProfit.monthly ?? 0)
+                  : '$0.00'
+              }
               amountColor={
-                dashboard && dashboard.netProfit.monthly < 0 ? 'text-rose-600' : 'text-[#159A1D]'
+                (dashboard?.netProfit?.monthly ?? 0) < 0 ? 'text-rose-600' : 'text-[#159A1D]'
               }
               delta={
                 dashboard?.netProfit?.delta !== null && dashboard?.netProfit?.delta !== undefined
@@ -175,13 +195,17 @@ export default function DashboardPage() {
               metrics={[
                 {
                   label: 'Daily P&L',
-                  value: dashboard ? formatSign(dashboard.netProfit.daily) : '$0.00',
-                  valueColor: dashboard?.netProfit.daily >= 0 ? 'text-[#159A1D]' : 'text-rose-600',
+                  value: dashboard?.netProfit
+                    ? formatSign(dashboard.netProfit.daily ?? 0)
+                    : '$0.00',
+                  valueColor: (dashboard?.netProfit?.daily ?? 0) >= 0 ? 'text-[#159A1D]' : 'text-rose-600',
                 },
                 {
                   label: 'Yearly P&L',
-                  value: dashboard ? formatSign(dashboard.netProfit.yearly) : '$0.00',
-                  valueColor: dashboard?.netProfit.yearly >= 0 ? 'text-[#159A1D]' : 'text-rose-600',
+                  value: dashboard?.netProfit
+                    ? formatSign(dashboard.netProfit.yearly ?? 0)
+                    : '$0.00',
+                  valueColor: (dashboard?.netProfit?.yearly ?? 0) >= 0 ? 'text-[#159A1D]' : 'text-rose-600',
                 },
               ]}
             />

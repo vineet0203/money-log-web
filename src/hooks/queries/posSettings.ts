@@ -8,8 +8,8 @@ export const useGetPosSettings = () => {
   return useQuery({
     queryKey: POS_SETTINGS_QUERY_KEY,
     queryFn: async () => {
-      const { data } = await api.get<{ success: boolean; data: PosReceiptSettings }>('/pos/settings');
-      return data.data;
+      const { data } = await api.get<{ success: boolean; data?: PosReceiptSettings | null }>('/pos/settings');
+      return data?.data ?? null;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes cache
   });

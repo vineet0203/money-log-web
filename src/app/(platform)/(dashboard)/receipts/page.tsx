@@ -226,6 +226,14 @@ export default function ReceiptsPage() {
         });
         return;
       }
+      if (err?.response?.status === 422 && data?.isInvalidReceipt) {
+        closePendingModal();
+        enqueueSnackbar(
+          data.error || 'This file does not appear to be a receipt or payment document.',
+          { variant: 'error' }
+        );
+        return;
+      }
       enqueueSnackbar(
         data?.error || err?.message || 'Failed to process receipt with AI.',
         { variant: 'error' }
@@ -1282,15 +1290,7 @@ export default function ReceiptsPage() {
                       <div className="space-y-2 rounded-lg border border-emerald-200 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold text-slate-600 tracking-normal">
-                            New{' '}
-                            <span
-                              className={`font-bold ${
-                                reviewType === 'expense' ? 'text-rose-600' : 'text-[#159A1D]'
-                              }`}
-                            >
-                              {reviewType}
-                            </span>{' '}
-                            category will be created &amp; saved
+                            New category will be created &amp; saved
                           </span>
                           <button
                             type="button"
@@ -1322,7 +1322,7 @@ export default function ReceiptsPage() {
                         onChange={(e) => setReviewCategoryId(e.target.value)}
                         className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-[#159A1D] focus:outline-none"
                       >
-                        <option value="">Select {reviewType} category...</option>
+                        <option value="">Select category...</option>
                         {categoriesForReviewType.map((cat) => (
                           <option key={cat.id} value={String(cat.id)}>
                             {cat.name}
